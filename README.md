@@ -83,9 +83,10 @@ python3 build.py
 bash daybook-install.sh
 ```
 
-To see the board at another time of day, close Daybook and run:
+To see the board at another time of day:
 
 ```
+pkill -f daybook.py
 DAYBOOK_NOW=2026-12-22T01:30 python3 ~/.local/share/daybook/daybook.py
 ```
 
