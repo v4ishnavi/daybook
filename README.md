@@ -89,8 +89,13 @@ To see the board at another time of day:
 ```
 pkill -f daybook.py
 DAYBOOK_NOW=2026-12-22T01:30 python3 ~/.local/share/daybook/daybook.py
+
 ```
 
 ## Fonts
 
 Gabarito, Shantell Sans, DM Mono and Dela Gothic One are used under the SIL Open Font License. Their licences are in `fonts/`.
+
+**things i wanna add**
+- launch to a study music youtube video
+- a deep focus mode which shuts down/ blocks distracting websites (from /hosts/) and launches a pomodoro timer. 
