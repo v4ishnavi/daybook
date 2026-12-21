@@ -47,7 +47,7 @@ Your habits, in colour.
 
 ### 🍅 Deep focus
 
-A little pep talk before the internet's fun parts close.
+A little pep talk before it blocks all distracting websites for a session of deep focus.
 
 ![The deep focus pop-up, with a quote and a button to restart Firefox](docs/focus.png)
 
@@ -62,7 +62,7 @@ It is not asking.
 ## 🍅 Deep focus in 3 steps
 
 1. Click **Deep focus** and type your password in Ubuntu's box.
-2. Work. The internet's fun parts are closed.
+2. Work. All distracting websites are inaccessible. 
 3. Double-click to stop. Quitting before 2 sessions? You have to write down why. 👀
 
 > [!TIP]
