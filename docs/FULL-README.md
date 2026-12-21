@@ -77,6 +77,7 @@ Good to know:
 - Prime Video is blocked at `primevideo.com`. Videos inside the Amazon shop still play, because blocking those would block the whole shop. Add `amazon.in` if you want that.
 - A tab that was already open may keep showing its page until you reload it.
 - A VPN or proxy can get around the block.
+- If a site still opens in Firefox, set **Settings > Privacy & Security > DNS over HTTPS** to Off, then clear the DNS cache at `about:networking#dns`.
 
 Quitting Daybook or shutting down also unblocks the sites. If the power goes out during a session, the button says **Unblock sites** the next time Daybook opens.
 

@@ -7,35 +7,38 @@ When stdin closes (focus ended, Daybook quit or crashed) or the computer shuts d
 import os, re, signal, socket, subprocess, sys, threading, time
 
 HOSTS = "/etc/hosts"
+BACKUP = HOSTS + ".daybook-backup"
 START, END = "# >>> daybook focus >>>", "# <<< daybook focus <<<"
 OURS = re.compile(r"\n" + re.escape(START) + r"\n.*?" + re.escape(END) + r"\n", re.S)
 SITE = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]")
 
 
 def put(sites):
-    """Rewrite only Daybook's own section. An empty list restores the file exactly as it was."""
-    with open(HOSTS, encoding="utf-8", errors="surrogateescape", newline="") as f:
+    """Rewrite only Daybook's own section. An empty list restores the file exactly as it was.
+
+    The file is changed in place, as nano does. Swapping in a new file would be hidden from sandboxed
+    browsers (Ubuntu's Firefox snap) that hold on to the old one. A backup covers a power cut mid-write.
+    """
+    with open(HOSTS, "rb") as f:
         old = f.read()
-    new = OURS.sub("", old)
+    clean = OURS.sub("", old.decode("utf-8", "surrogateescape"))
+    new = clean
     if sites:
         rows = "".join("127.0.0.1 %s\n::1 %s\n" % (s, s) for s in sites)
         new += "\n%s\n%s%s\n" % (START, rows, END)
-    if new == old:
-        return
-    data, info, tmp = new.encode("utf-8", "surrogateescape"), os.stat(HOSTS), HOSTS + ".daybook"
-    try:  # write a copy, then swap, so a power cut cannot leave half a file
-        with open(tmp, "wb") as f:
-            os.fchown(f.fileno(), info.st_uid, info.st_gid)
-            os.fchmod(f.fileno(), info.st_mode & 0o7777)
-            f.write(data)
+    data = new.encode("utf-8", "surrogateescape")
+    if data != old:
+        with open(BACKUP, "wb") as f:
+            f.write(clean.encode("utf-8", "surrogateescape"))
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, HOSTS)
-    except OSError:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        with open(HOSTS, "wb") as f:
+        with open(HOSTS, "r+b") as f:
             f.write(data)
+            f.truncate()
+            f.flush()
+            os.fsync(f.fileno())
+    if not sites and os.path.exists(BACKUP):
+        os.unlink(BACKUP)
 
 
 def addresses(sites):
