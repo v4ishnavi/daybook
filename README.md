@@ -4,7 +4,7 @@ A calendar that lives on your Ubuntu desktop and asks what you actually did toda
 
 ![The Daybook board on the desktop](docs/board.png)
 
-Inspired by [The Art of Being DISGUSTINGLY Locked In](https://www.youtube.com/watch?v=2Ps4v7b1lt0) by The Angry Explainer, a video about how to lock in and stop procrastinating.
+Inspired by [The Art of Being DISGUSTINGLY Locked In](https://www.youtube.com/watch?v=2Ps4v7b1lt0) by The Angry Explainer, made my claude. 
 
 ## Set up
 
@@ -31,6 +31,7 @@ That's it. It may ask for your password once, to install Ubuntu's web display li
 - **You notice why you avoid things.** "Today I avoided ___ because I felt ___" turns procrastination into something you can look at.
 - **It is already there.** It sits on your desktop, so there is no app to remember to open.
 - **It stays yours.** It works offline, with no account. Everything is saved on your computer.
+- **it has space for the visionboard** 
 
 ## How to use it
 
