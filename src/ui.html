@@ -55,16 +55,21 @@ body.full #app{border-radius:0}body.full #grip{display:none}body.full #grab{curs
 #tools #focus.on{background:var(--accent);color:var(--on)}
 #tools #focus.brk{border-style:dashed}
 #fnote{font-size:13px;line-height:1.2;color:var(--soft);text-align:center}#fnote:empty{display:none}
-#why{position:absolute;inset:0;z-index:22;display:none;place-items:center;background:color-mix(in srgb,var(--ground) 78%,transparent)}
-#why.show{display:grid}
-#why form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,90%)}
-#why h2{font-size:22px}#why p{color:var(--soft);margin:4px 0 14px}
-#why input{width:100%;border-bottom:2px solid var(--line);padding:6px 0;font-weight:600;font-size:17px}
-#why input:focus{border-color:var(--accent)}
-#why footer{display:flex;gap:10px;margin-top:20px}
-#why button{flex:1;border:2px solid var(--accent);border-radius:12px;padding:8px 14px;font-weight:700}
-#why #stay{background:var(--accent);color:var(--on)}
-#why button:disabled{opacity:.45;cursor:default}
+.ask{position:absolute;inset:0;z-index:22;display:none;place-items:center;background:color-mix(in srgb,var(--ground) 78%,transparent)}
+.ask.show{display:grid}
+.ask form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,90%)}
+.ask h2{font-size:22px}.ask p{color:var(--soft);margin:4px 0 14px}
+.ask input{width:100%;border-bottom:2px solid var(--line);padding:6px 0;font-weight:600;font-size:17px}
+.ask input:focus{border-color:var(--accent)}
+.ask footer{display:flex;gap:10px;margin-top:20px}
+.ask button{flex:1;border:2px solid var(--accent);border-radius:12px;padding:8px 14px;font-weight:700}
+.ask .main{background:var(--accent);color:var(--on)}
+.ask blockquote{margin:12px 0;font-size:21px;line-height:1.25;font-weight:600;color:var(--ink)}
+.ask blockquote span{display:block;font-size:15px;font-weight:400;color:var(--soft);margin-top:4px}
+.ask p b{color:var(--ink)}
+.ask .link{border:0;padding:0;display:block;margin:12px auto 0;font-weight:400}
+.ask [hidden]{display:none}
+.ask button:disabled{opacity:.45;cursor:default}
 #mhead{display:flex;align-items:center;margin:20px 0 6px}
 #mhead h2{flex:1}
 #mhead button{width:30px;height:28px;font-size:20px;line-height:1;border-radius:8px}
@@ -288,9 +293,12 @@ body[data-phase=sleep] #nag{display:block}
   </main>
   <div id="sheet" role="dialog" aria-label="Daily sheet"><div id="receipt"></div><div id="side"></div></div>
   <div id="insights" role="dialog" aria-label="Insights"></div>
-  <div id="why" role="dialog" aria-labelledby="whyt"><form><h2 id="whyt">Stop already?</h2><p id="whyn"></p>
+  <div id="why" class="ask" role="dialog" aria-labelledby="whyt"><form><h2 id="whyt">Stop already?</h2><p id="whyn"></p>
     <input id="reason" autocomplete="off" aria-label="Why are you stopping?" placeholder="I'm stopping because...">
-    <footer><button type="button" id="stay">Keep going</button><button id="quit" disabled>End focus</button></footer></form></div>
+    <footer><button type="button" class="main" id="stay">Keep going</button><button id="quit" disabled>End focus</button></footer></form></div>
+  <div id="fox" class="ask" role="dialog" aria-labelledby="foxt"><form><h2 id="foxt"></h2><blockquote id="foxq"></blockquote><p id="foxn"></p>
+    <footer><button type="button" id="foxkeep">Keep Firefox open</button><button class="main" id="foxgo"></button></footer>
+    <button type="button" class="link" id="foxno">Not now</button></form></div>
   <div id="sleep"><h1><span>GO TO</span><span>SLEEP</span><span>DUMMY</span></h1>
     <footer><p id="left"></p><button id="peek">I need to write something down</button><button id="bye">Fine, going</button></footer></div>
   <div id="grip"></div>
@@ -330,6 +338,15 @@ const QUOTES=[
 ["You can't use up creativity. The more you use, the more you have.","Maya Angelou"],
 ["I am no bird; and no net ensnares me.","Charlotte Brontë"],
 ["No need to hurry. No need to sparkle. No need to be anybody but oneself.","Virginia Woolf"],
+["Arise, awake, and stop not till the goal is reached.","Swami Vivekananda"]];
+
+const FOCUS_QUOTES=[                        // shown when deep focus offers to close Firefox
+["While we are postponing, life speeds by.","Seneca"],
+["Lost time is never found again.","Benjamin Franklin"],
+["My experience is what I agree to attend to.","William James"],
+["Confine yourself to the present.","Marcus Aurelius"],
+["How we spend our days is, of course, how we spend our lives.","Annie Dillard"],
+["Better three hours too soon than a minute too late.","William Shakespeare"],
 ["Arise, awake, and stop not till the goal is reached.","Swami Vivekananda"]];
 
 /* ---------- storage: JSON files via the desktop app, localStorage in a plain browser ---------- */
@@ -553,8 +570,9 @@ window.setFocus=f=>{
   F=f;const b=$('focus'),live=f.phase==='focus'||f.phase==='break',t=Math.floor(f.left/60)+':'+String(f.left%60).padStart(2,'0');
   b.textContent={starting:'Starting...',focus:'Focus '+t,break:'Break '+t,ending:'Ending...',stale:'Unblock sites',cleaning:'Unblocking...'}[f.phase]||'Deep focus';
   b.classList.toggle('on',f.phase==='focus');b.classList.toggle('brk',f.phase==='break');
-  $('fnote').textContent=live?'Double-click to end':f.note||'';
-  if(!live&&$('why').classList.contains('show'))closeWhy()};
+  $('fnote').textContent=f.note||(live?'Double-click to end':'');
+  if(!live&&$('why').classList.contains('show'))closeWhy();
+  if(f.phase!==foxPhase&&$('fox').classList.contains('show'))closeFox()};
 $('focus').onclick=()=>{const t=performance.now(),twice=t-lastTap<600;lastTap=t;
   if(F.phase==='off'||F.phase==='stale'){lastTap=-1e9;post({type:'focus-start'})}
   else if(twice&&(F.phase==='focus'||F.phase==='break')){lastTap=-1e9;
@@ -566,6 +584,22 @@ $('reason').oninput=()=>$('quit').disabled=!$('reason').value.trim();
 $('stay').onclick=closeWhy;
 $('why').querySelector('form').onsubmit=e=>{e.preventDefault();const r=$('reason').value.trim();if(!r)return;
   edit(T,d=>{const o=d.focus||(d.focus={});(o.quits||(o.quits=[])).push(r)});flush();post({type:'focus-end'});closeWhy()};
+/* Daybook asks this when Firefox is open: at the start (again=false), and after each break */
+let foxPhase='',foxAgain=false;
+window.askFox=f=>{foxPhase=F.phase;foxAgain=f.again;if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();if($('why').classList.contains('show'))closeWhy();
+  const[t,by]=FOCUS_QUOTES[Math.floor(Math.random()*FOCUS_QUOTES.length)];
+  $('foxt').textContent=f.again?'Break over. Clear the distractions?':'Ready to lock in?';
+  $('foxq').replaceChildren('“'+t+'”',el('span',{},by));
+  $('foxn').replaceChildren(...(f.keeps?['This closes Firefox and opens it again with the same tabs. The distracting ones won\'t load. ',el('b',{},'Private windows, downloads and half-written forms will be lost.')]
+    :[el('b',{},'Your tabs would not come back'),', because this Firefox is set to forget its history when it closes. Close the distracting tabs yourself instead.']));
+  $('foxgo').textContent=f.again?'Restart Firefox':'Restart and focus';$('foxgo').hidden=!f.keeps;$('foxno').hidden=f.again;
+  $('foxkeep').textContent=f.again?'Keep Firefox open':'Just start focus';
+  $('fox').classList.add('show');$('board').inert=true;$(f.keeps?'foxgo':'foxkeep').focus()};
+function closeFox(){$('fox').classList.remove('show');$('board').inert=false;$('focus').focus()}
+$('foxno').onclick=closeFox;
+$('foxkeep').onclick=()=>{closeFox();if(!foxAgain)post({type:'focus-start',close:false})};
+$('fox').querySelector('form').onsubmit=e=>{e.preventDefault();closeFox();post(foxAgain?{type:'fox-restart'}:{type:'focus-start',close:true})};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fox').classList.contains('show'))closeFox()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('why').classList.contains('show'))closeWhy()});
 
 /* ---------- quotes: a new one every hour, or click ---------- */

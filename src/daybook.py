@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Daybook: a desktop calendar and daily sheet. Runs offline; data stays in this folder's data/ directory."""
-import http.server, json, os, re, shutil, subprocess, sys, threading, time
+import glob, http.server, json, os, re, shutil, signal, subprocess, sys, threading, time
+
+PLAIN_ENV = dict(os.environ)  # for starting Firefox: without the two settings below, which are only for Daybook
 
 # Position and "stay on the desktop" need X11 semantics; on Wayland this runs through XWayland.
 os.environ.setdefault("GDK_BACKEND", "x11")
@@ -198,6 +200,66 @@ def hosts_blocked():
         return False
 
 
+class Firefox:
+    """Finds the Firefox that is open now, closes it the normal way and opens it again with the same tabs."""
+    PROFILES = ("snap/firefox/common/.mozilla/firefox/*", ".mozilla/firefox/*", ".config/mozilla/firefox/*")
+
+    def __init__(self, profile, pid, command):
+        self.profile, self.pid, self.command = profile, pid, command
+
+    @classmethod
+    def find(cls):
+        for pattern in cls.PROFILES:
+            for lock in glob.glob(os.path.join(os.path.expanduser("~"), pattern, "lock")):
+                try:  # a running Firefox keeps a link called "lock" that ends in its process id
+                    pid = int(os.readlink(lock).rsplit("+", 1)[1])
+                    with open("/proc/%d/cmdline" % pid, "rb") as f:
+                        command = [os.fsdecode(a) for a in f.read().split(b"\0")[:-1]]
+                except (OSError, ValueError, IndexError):
+                    continue
+                if os.stat("/proc/%d" % pid).st_uid == os.getuid() and any("firefox" in os.path.basename(a) for a in command[:2]):
+                    return cls(os.path.dirname(lock), pid, command)
+        return None
+
+    def keeps_tabs(self):
+        """False if this Firefox clears its history on closing, or is always private: tabs could not come back."""
+        try:
+            with open(os.path.join(self.profile, "prefs.js"), encoding="utf-8", errors="replace") as f:
+                prefs = f.read()
+        except OSError:
+            return False
+        return not re.search(r'"(privacy\.sanitize\.sanitizeOnShutdown|browser\.privatebrowsing\.autostart)", true', prefs)
+
+    def running(self):
+        try:
+            with open("/proc/%d/stat" % self.pid) as f:
+                return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError:
+            return False
+
+    def restart(self):
+        """Returns False if Firefox would not close. It is never forced."""
+        os.kill(self.pid, signal.SIGTERM)
+        stop = time.monotonic() + 30
+        while self.running():
+            if time.monotonic() > stop:
+                return False
+            time.sleep(0.3)
+        time.sleep(1)
+        with open(os.path.join(self.profile, "prefs.js"), "a", encoding="utf-8") as f:
+            f.write('user_pref("browser.sessionstore.resume_session_once", true);\n')  # Firefox resets this itself
+        program, args = self.command[0], self.command[1:]
+        if program.startswith("/snap/"):
+            program = "/snap/bin/firefox"
+        same = []  # keep only the choice of profile, not links it was first opened with
+        for i, a in enumerate(args[:-1]):
+            if a in ("-P", "-p", "--profile", "-profile"):
+                same = [a, args[i + 1]]
+        subprocess.run(["setsid", "-f", program] + same, env=PLAIN_ENV, check=True, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+
+
 class Focus:
     """The pomodoro. The password goes to Ubuntu's own box (pkexec), never to Daybook, and is asked once
     per session: the helper it starts stays alive to block and unblock until the session ends."""
@@ -206,6 +268,7 @@ class Focus:
         self.tell, self.notify = tell, notify
         self.proc, self.timer = None, 0
         self.phase, self.sessions, self.ends, self.note = "off", 0, 0, ""
+        self.close_firefox = self.restarting = False
 
     def show(self):
         # The monotonic clock stops while the laptop is suspended, so sleep never counts as focus.
@@ -231,9 +294,40 @@ class Focus:
         except OSError:
             pass
 
-    def start(self):
+    def ask_firefox(self, again):
+        firefox = Firefox.find()
+        if firefox:
+            self.tell("askFox", {"again": again, "keeps": firefox.keeps_tabs()})
+        return bool(firefox)
+
+    def restart_firefox(self):
+        firefox = Firefox.find()
+        if self.restarting or self.phase != "focus" or not firefox or not firefox.keeps_tabs():
+            return
+        self.restarting, self.note = True, "Restarting Firefox..."
+        self.show()
+
+        def work():
+            try:
+                note = "" if firefox.restart() else "Firefox didn't close. Close it yourself"
+            except (OSError, subprocess.SubprocessError):
+                note = "Couldn't reopen Firefox. Open it yourself"
+            GLib.idle_add(done, note)
+
+        def done(note):
+            self.restarting = False
+            if self.phase in ("focus", "break"):
+                self.note = note
+                self.show()
+        threading.Thread(target=work, daemon=True).start()
+
+    def start(self, close=None):
+        """close: restart Firefox once the sites are blocked. None means the person has not been asked yet."""
         if self.proc or self.phase not in ("off", "stale"):
             return
+        if self.phase == "off" and close is None and self.ask_firefox(False):
+            return
+        self.close_firefox = bool(close)
         cleaning = self.phase == "stale"
         self.phase, self.sessions, self.note = "cleaning" if cleaning else "starting", 0, ""
         try:
@@ -262,6 +356,8 @@ class Focus:
             elif line == "blocked" and self.phase == "starting":
                 self.begin("focus", FOCUS_MIN)
                 self.timer = GLib.timeout_add(1000, self.tick)
+                if self.close_firefox:  # only now, so cancelling the password leaves Firefox alone
+                    self.restart_firefox()
         return True
 
     def on_exit(self, proc):
@@ -288,13 +384,16 @@ class Focus:
         if time.monotonic() >= self.ends:
             if self.phase == "focus":
                 self.sessions += 1
+                self.note = ""
                 self.send("unblock")
                 self.begin("break", BREAK_MIN)
                 self.notify("Take %d minutes" % BREAK_MIN, "Session %d done. Your sites are open again." % self.sessions)
             else:
                 self.send("block " + " ".join(blocked_sites()))
                 self.begin("focus", FOCUS_MIN)
-                self.notify("Back to work", "Break over. Your sites are blocked for %d minutes." % FOCUS_MIN)
+                asked = self.ask_firefox(True)
+                self.notify("Back to work", "Break over. Your sites are blocked for %d minutes.%s"
+                            % (FOCUS_MIN, " Click here to clear open tabs." if asked else ""))
         else:
             self.show()
         return True
@@ -495,7 +594,9 @@ class Daybook(Gtk.Application):
                 self.set_front(False)
             Gio.AppInfo.launch_default_for_uri(music_page(m["url"]), None)
         elif kind == "focus-start":
-            self.focus.start()
+            self.focus.start(m.get("close"))
+        elif kind == "fox-restart":
+            self.focus.restart_firefox()
         elif kind == "focus-end":
             self.focus.end()
         elif kind in ("move", "resize") and not self.full:

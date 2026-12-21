@@ -66,6 +66,7 @@ The **Study music** button next to the date plays [this YouTube video](https://y
 The **Deep focus** button starts a pomodoro timer: 50 minutes with distracting websites blocked, then a 10 minute break with everything open, over and over until you stop it.
 
 - **To start:** click it and enter your password in the box Ubuntu shows. You are asked once per session. Daybook never sees the password.
+- **If Firefox is open:** Daybook offers to close it and open it again with the same tabs, so distracting pages that were already open stop working. It never does this without asking. Private windows, downloads and half-written forms are lost, so finish those first.
 - **To stop:** double-click it. Before you have finished 2 sessions, you have to write down why. The reason is kept with that day.
 - **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok, YouTube, Netflix, Prime Video, JioHotstar, SonyLIV and more are there to begin with.
 
