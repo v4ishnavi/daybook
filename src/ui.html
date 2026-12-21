@@ -48,6 +48,23 @@ body.full #app{border-radius:0}body.full #grip{display:none}body.full #grab{curs
 #clock{font-size:66px;font-weight:800;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #clock small{font-size:24px;font-weight:600;letter-spacing:0;margin-left:6px}
 #date{font-size:18px;margin-top:8px;color:var(--soft)}
+#now{display:flex;justify-content:space-between;gap:12px}
+#tools{flex:none;width:136px;display:flex;flex-direction:column;gap:8px}
+#tools button{border:2px solid var(--accent);color:var(--accent);border-radius:12px;height:36px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tools button:hover{background:var(--card)}
+#tools #focus.on{background:var(--accent);color:var(--on)}
+#tools #focus.brk{border-style:dashed}
+#fnote{font-size:13px;line-height:1.2;color:var(--soft);text-align:center}#fnote:empty{display:none}
+#why{position:absolute;inset:0;z-index:22;display:none;place-items:center;background:color-mix(in srgb,var(--ground) 78%,transparent)}
+#why.show{display:grid}
+#why form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,90%)}
+#why h2{font-size:22px}#why p{color:var(--soft);margin:4px 0 14px}
+#why input{width:100%;border-bottom:2px solid var(--line);padding:6px 0;font-weight:600;font-size:17px}
+#why input:focus{border-color:var(--accent)}
+#why footer{display:flex;gap:10px;margin-top:20px}
+#why button{flex:1;border:2px solid var(--accent);border-radius:12px;padding:8px 14px;font-weight:700}
+#why #stay{background:var(--accent);color:var(--on)}
+#why button:disabled{opacity:.45;cursor:default}
 #mhead{display:flex;align-items:center;margin:20px 0 6px}
 #mhead h2{flex:1}
 #mhead button{width:30px;height:28px;font-size:20px;line-height:1;border-radius:8px}
@@ -116,6 +133,8 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 .t .box{width:16px;height:16px;border-radius:4px;border-color:currentColor}
 .t .box[aria-checked=true]{background:var(--sink);border-color:var(--sink)}
 .t .box[aria-checked=true]::after{border-color:var(--todo);width:4px;height:8px;border-width:0 2px 2px 0}
+.t .x{flex:none;opacity:0;width:20px;font-size:17px;line-height:1}
+.t:hover .x,.t:focus-within .x{opacity:.7}.t .x:hover,.t .x:focus-visible{opacity:1}.t.new .x{visibility:hidden}
 .t.done input{text-decoration:line-through;opacity:.65}
 #carry{font-size:13px;text-decoration:underline;font-weight:400}
 
@@ -130,7 +149,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #receipt header p{color:var(--psoft);margin-top:4px}
 .hr{display:flex;align-items:center;gap:12px;border-bottom:1px dotted var(--pline)}
 .hr label{flex:none;width:52px;text-align:right;color:var(--psoft)}
-.hr input{flex:1;min-width:0;height:26px}
+.hr input{flex:1;min-width:0;height:20px}
 .hr.cur{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .hr.cur label{color:inherit}
 .hr:focus-within{border-bottom:1px solid var(--pink)}
@@ -166,7 +185,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 .bar>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--accent);min-width:2px}
 .bar em{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
-#hoursc{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;height:120px;align-items:end;text-align:center;font-size:12px;color:var(--soft)}
+#hoursc{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:120px;align-items:end;text-align:center;font-size:12px;color:var(--soft)}
 #hoursc div{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 #hoursc i{display:block;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;margin-bottom:4px}
 .muted{color:var(--soft);font-size:14px}
@@ -180,6 +199,8 @@ body:not([data-phase=sleep]) #think{background:#f9c6d9;--sink:#3f1427}
 body:not([data-phase=sleep]) #date{color:#d6c8f5}
 body:not([data-phase=sleep]) #mhead h2{color:#fbc4c0}
 body:not([data-phase=sleep]) #quote{color:#fcebaa}
+body:not([data-phase=sleep]) #focus{--accent:#fcebaa;--on:#2a1d26}
+body:not([data-phase=sleep]) #music{--accent:#b5e3ee}
 body:not([data-phase=sleep]) #ins{border-color:#f9c6d9;color:#f9c6d9}
 body:not([data-phase=sleep]) .w0{--accent:#fbb8b3;--half:#7d5350;--on:#2a1d26}
 body:not([data-phase=sleep]) #grid span.w0{color:#fbb8b3}
@@ -237,7 +258,9 @@ body[data-phase=sleep] #nag{display:block}
   <div id="ctl"><button id="full">Make smaller</button><button id="front">Bring to front</button></div>
   <main id="board">
     <section id="cal">
-      <div id="clock"></div><div id="date"></div><div id="nag">GO TO SLEEP DUMMY</div>
+      <div id="now"><div><div id="clock"></div><div id="date"></div></div>
+        <div id="tools"><button id="focus">Deep focus</button><button id="music">Study music</button><p id="fnote" role="status"></p></div></div>
+      <div id="nag">GO TO SLEEP DUMMY</div>
       <div id="mhead"><h2></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div>
       <div id="grid"></div>
       <div id="legend"><span><i class="ex"></i>Exercised</span><span><i class="sh"></i>Sheet filled</span><span><i class="ex sh"></i>Both</span></div>
@@ -247,7 +270,7 @@ body[data-phase=sleep] #nag{display:block}
     <section id="check" class="card">
       <h2>Before you start</h2>
       <button class="tick" role="checkbox" id="phone"><span class="box"></span>Is your phone away?</button>
-      <button class="tick" role="checkbox" id="book"><span class="box"></span>Is there a book near you?</button>
+      <button class="tick" role="checkbox" id="book"><span class="box"></span>Is there a notebook near you?</button>
       <label for="working">What are you working on?</label>
       <input id="working" autocomplete="off" placeholder="Type it here">
     </section>
@@ -265,6 +288,9 @@ body[data-phase=sleep] #nag{display:block}
   </main>
   <div id="sheet" role="dialog" aria-label="Daily sheet"><div id="receipt"></div><div id="side"></div></div>
   <div id="insights" role="dialog" aria-label="Insights"></div>
+  <div id="why" role="dialog" aria-labelledby="whyt"><form><h2 id="whyt">Stop already?</h2><p id="whyn"></p>
+    <input id="reason" autocomplete="off" aria-label="Why are you stopping?" placeholder="I'm stopping because...">
+    <footer><button type="button" id="stay">Keep going</button><button id="quit" disabled>End focus</button></footer></form></div>
   <div id="sleep"><h1><span>GO TO</span><span>SLEEP</span><span>DUMMY</span></h1>
     <footer><p id="left"></p><button id="peek">I need to write something down</button><button id="bye">Fine, going</button></footer></div>
   <div id="grip"></div>
@@ -276,6 +302,8 @@ const DAY_START=7, SLEEP_FROM=1;            // the day runs 7am to 1am, then it 
 const HOURS_NEEDED=3;                       // hours logged (plus one "I avoided" line) for the sheet to count
 const EX_MIN=15, EX_FROM=17.5, EX_TO=18;    // 15 minutes, between 5:30pm and 6pm
 const LOOK_EVERY=3;                         // hours between "look at your board" reminders, counted from 7am
+const MUSIC="https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq";   // what the study music button opens
+const FREE_AFTER=2;                         // focus sessions to finish before you can stop without giving a reason
 const PEEK_MIN=10;                          // how long "I need to write something down" hides the sleep screen
 const QUOTES=[
 ["While we are postponing, life speeds by.","Seneca"],
@@ -330,7 +358,7 @@ function phase(){const h=now().getHours();
   if(h<SLEEP_FROM||h>=22)return'night';
   return h<10?'dawn':h<16?'day':h<19?'golden':'evening'}
 const hourName=h=>(h%12||12)+(h%24<12?' am':' pm');
-const SLOTS=[];for(let h=DAY_START;h<24+SLEEP_FROM;h++)SLOTS.push(h);
+const SLOTS=[];for(let h=DAY_START;h<24+DAY_START;h++)SLOTS.push(h);
 
 /* ---------- days ---------- */
 const peekDay=k=>DB.days[k]||{};
@@ -394,12 +422,14 @@ function drawTodo(focus){
   const row=(it,i)=>{
     const c=el('button',{class:'box',role:'checkbox','aria-label':'Done',onclick:()=>{if(it){edit(k,d=>d.todo[i].done=!d.todo[i].done);drawTodo()}}});setTick(c,it&&it.done);
     const inp=el('input',{value:it?it.text:'',placeholder:it?'':'Add a task or a note',autocomplete:'off','aria-label':'To do',
-      oninput:()=>edit(k,d=>{const l=d.todo||(d.todo=[]);if(!it){it={text:'',done:false};i=l.length;l.push(it)}l[i].text=inp.value}),
+      oninput:()=>edit(k,d=>{const l=d.todo||(d.todo=[]);if(!it){it={text:'',done:false};i=l.length;l.push(it);inp.parentNode.classList.remove('new')}l[i].text=inp.value}),
       onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();if(it){if(i===peekDay(k).todo.length-1)drawTodo(i+1);else box.querySelectorAll('input')[i+1].focus()}}
         if(e.key==='Backspace'&&it&&!inp.value){e.preventDefault();edit(k,d=>d.todo.splice(i,1));drawTodo(Math.max(0,i-1))}},
       onblur:()=>{if(it&&!inp.value.trim()&&inp.isConnected){edit(k,d=>{const n=d.todo.indexOf(it);if(n>=0)d.todo.splice(n,1)});setTimeout(()=>{if(!box.contains(document.activeElement))drawTodo()},0)}
         else if(it&&!inp.nextRow&&i===peekDay(k).todo.length-1&&box.lastChild===inp.parentNode)setTimeout(()=>{if(!box.contains(document.activeElement))drawTodo()},0)}});
-    return el('div',{class:'t'+(it&&it.done?' done':'')},c,inp)};
+    const x=el('button',{class:'x','aria-label':'Delete this to-do',title:'Delete',onmousedown:e=>e.preventDefault(),   // keep focus, or the list redraws before the click lands
+      onclick:()=>{edit(k,d=>{const n=(d.todo||[]).indexOf(it);if(n>=0)d.todo.splice(n,1)});drawTodo()}},'×');
+    return el('div',{class:'t'+(it?it.done?' done':'':' new')},c,inp,x)};
   list.forEach((it,i)=>box.append(row(it,i)));box.append(row(null,list.length));
   if(focus!=null){const t=box.querySelectorAll('input')[focus];if(t)t.focus()}
   // offer to bring over what was left from the last day that had a list
@@ -443,7 +473,8 @@ function openSheet(k){
     el('div',{style:'margin-top:-14px'},avBox,el('button',{class:'link',onclick:()=>{const a={what:'',felt:''};avs.push(a);const r=avRow(a,avs.length-1);avBox.append(r);r.querySelector('input').focus()}},'Add another')),
     el('div',{id:'status'},el('h2',{},'To fill in this day on the calendar'),st));
   const rec=el('dl',{id:'rec'});const add=(t,v)=>rec.append(el('dt',{},t),el('dd',{},v));
-  add('Check-in','Phone '+(d.phone?'away':'not away')+', book '+(d.book?'nearby':'not nearby'));
+  add('Check-in','Phone '+(d.phone?'away':'not away')+', notebook '+(d.book?'nearby':'not nearby'));
+  const fo=d.focus||{};if(fo.done||fo.quits)add('Deep focus',[(fo.done||0)+(fo.done===1?' session':' sessions'),...(fo.quits||[]).map(r=>'Stopped early: '+r)].join('\n'));
   if(d.working)add('Working on',d.working);
   const gs=S.goals.filter(g=>d.goals&&d.goals[g.id]&&g.id!=='exercise').map(g=>g.text);if(gs.length)add('Goals done',gs.join('\n'));
   const td=(d.todo||[]).filter(t=>t.text.trim());if(td.length)add('To do',td.map(t=>(t.done?'✓ ':'– ')+t.text).join('\n'));
@@ -461,16 +492,16 @@ $('next').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
 
 /* ---------- insights and CSV: all worked out on this computer ---------- */
 const clean=t=>(t||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]+$/,'');
-const hasData=d=>didEx(d)||hoursOf(d)>0||d.phone||d.book||!!(d.working||'').trim()||!!(d.thoughts||'').trim()||(d.todo||[]).some(t=>t.text.trim())||(d.avoided||[]).some(a=>a.what.trim()||a.felt.trim())||Object.values(d.goals||{}).some(Boolean);
+const hasData=d=>didEx(d)||hoursOf(d)>0||d.phone||d.book||!!d.focus||!!(d.working||'').trim()||!!(d.thoughts||'').trim()||(d.todo||[]).some(t=>t.text.trim())||(d.avoided||[]).some(a=>a.what.trim()||a.felt.trim())||Object.values(d.goals||{}).some(Boolean);
 function span(last){const f=Object.keys(DB.days).filter(k=>k<=T&&hasData(DB.days[k])).sort()[0],out=[];if(!f)return out;
   for(const c=fromKey(f);key(c)<=last;c.setDate(c.getDate()+1))out.push(key(c));return out}
 function toCSV(){
   const cell=v=>{v=String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},yn=v=>v?1:0;
   const goals=S.goals.filter(g=>g.id!=='exercise');
-  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','book_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
+  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','notebook_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts','focus_sessions','stopped_focus_because',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
   for(const k of span(T)){const d=peekDay(k),td=(d.todo||[]).filter(t=>t.text.trim()),av=(d.avoided||[]).filter(a=>a.what.trim()||a.felt.trim());
     rows.push([k,fromKey(k).toLocaleDateString('en-GB',{weekday:'long'}),yn(didEx(d)),yn(didSheet(d)),yn(didEx(d)&&didSheet(d)),hoursOf(d),yn(d.phone),yn(d.book),d.working||'',td.filter(t=>t.done).length,td.length,
-      av.map(a=>a.what.trim()).join('; '),av.map(a=>a.felt.trim()).join('; '),d.thoughts||'',...goals.map(g=>yn(d.goals&&d.goals[g.id])),...SLOTS.map(h=>(d.hours||{})[h]||'')])}
+      av.map(a=>a.what.trim()).join('; '),av.map(a=>a.felt.trim()).join('; '),d.thoughts||'',(d.focus||{}).done||0,((d.focus||{}).quits||[]).join('; '),...goals.map(g=>yn(d.goals&&d.goals[g.id])),...SLOTS.map(h=>(d.hours||{})[h]||'')])}
   return rows.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n'}
 function exportCSV(){const name='daybook-'+T+'.csv',csv='\ufeff'+toCSV();
   if(host)post({type:'export',name,text:csv});
@@ -499,7 +530,7 @@ function drawInsights(){
   const hrs=l=>avg(l,hoursOf).toFixed(1),exr=l=>Math.round(l.filter(didEx).length/l.length*100)+'%';
   compare(['Phone away','Phone not away'],d=>d.phone,hrs,' hours logged a day');
   compare(['Phone away','Phone not away'],d=>d.phone,exr,' of days with exercise');
-  compare(['Book nearby','No book'],d=>d.book,hrs,' hours logged a day');
+  compare(['Notebook nearby','No notebook'],d=>d.book,hrs,' hours logged a day');
   const rate=l=>{const t=l.flatMap(d=>(d.todo||[]).filter(x=>x.text.trim()));return t.length?Math.round(t.filter(x=>x.done).length/t.length*100)+'%':'0%'};
   if(ds.some(d=>(d.todo||[]).some(t=>t.text.trim())))compare(['Exercise days','Other days'],didEx,rate,' of to-dos finished');
   const hrsCard=card('Which hours you write down',el('div',{id:'hoursc'},...SLOTS.map((h,i)=>el('div',{title:hourName(h)+': logged on '+hr[i]+' of '+n+' days'},el('i',{style:'height:'+hr[i]/hi*96+'px'}),el('span',{},(h%12||12)+(h%24<12?'a':'p'))))));hrsCard.classList.add('wide');
@@ -513,6 +544,29 @@ function openInsights(){flush();drawInsights();$('insights').classList.add('show
 function closeInsights(){$('insights').classList.remove('show');$('board').inert=false;$('ins').focus()}
 $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
+
+/* ---------- study music and deep focus. The timer and the blocking live in daybook.py ---------- */
+$('music').onclick=()=>{if(host)post({type:'open',url:MUSIC});else open(MUSIC,'_blank','noopener')};
+let F={phase:'off',left:0,sessions:0},lastTap=-1e9;
+window.setFocus=f=>{
+  if(f.sessions>F.sessions)edit(T,d=>{const o=d.focus||(d.focus={});o.done=(o.done||0)+1});
+  F=f;const b=$('focus'),live=f.phase==='focus'||f.phase==='break',t=Math.floor(f.left/60)+':'+String(f.left%60).padStart(2,'0');
+  b.textContent={starting:'Starting...',focus:'Focus '+t,break:'Break '+t,ending:'Ending...',stale:'Unblock sites',cleaning:'Unblocking...'}[f.phase]||'Deep focus';
+  b.classList.toggle('on',f.phase==='focus');b.classList.toggle('brk',f.phase==='break');
+  $('fnote').textContent=live?'Double-click to end':f.note||'';
+  if(!live&&$('why').classList.contains('show'))closeWhy()};
+$('focus').onclick=()=>{const t=performance.now(),twice=t-lastTap<600;lastTap=t;
+  if(F.phase==='off'||F.phase==='stale'){lastTap=-1e9;post({type:'focus-start'})}
+  else if(twice&&(F.phase==='focus'||F.phase==='break')){lastTap=-1e9;
+    if(F.sessions>=FREE_AFTER)post({type:'focus-end'});else askWhy()}};
+function askWhy(){$('whyn').textContent='You have finished '+F.sessions+' of '+FREE_AFTER+' sessions. Write down why you want to stop.';
+  $('reason').value='';$('quit').disabled=true;$('why').classList.add('show');$('board').inert=true;$('reason').focus()}
+function closeWhy(){$('why').classList.remove('show');$('board').inert=false;$('focus').focus()}
+$('reason').oninput=()=>$('quit').disabled=!$('reason').value.trim();
+$('stay').onclick=closeWhy;
+$('why').querySelector('form').onsubmit=e=>{e.preventDefault();const r=$('reason').value.trim();if(!r)return;
+  edit(T,d=>{const o=d.focus||(d.focus={});(o.quits||(o.quits=[])).push(r)});flush();post({type:'focus-end'});closeWhy()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('why').classList.contains('show'))closeWhy()});
 
 /* ---------- quotes: a new one every hour, or click ---------- */
 let qi=Math.floor(now()/36e5)%QUOTES.length,qh=now().getHours();
@@ -528,7 +582,7 @@ window.setFull=v=>{full=v;document.body.classList.toggle('full',v);$('full').tex
 $('full').onclick=()=>post({type:'full',value:!full});
 $('grab').onmousedown=e=>{if(e.button===0)post({type:'move'})};
 $('grip').onmousedown=e=>{if(e.button===0)post({type:'resize'})};
-if(!host)$('ctl').hidden=true,$('grip').hidden=true;
+if(!host)$('focus').hidden=true,$('ctl').hidden=true,$('grip').hidden=true;
 $('peek').onclick=()=>{peekUntil=+now()+PEEK_MIN*6e4;tick()};
 $('bye').onclick=()=>post({type:'front',value:false});
 

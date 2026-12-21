@@ -26,7 +26,12 @@ fi
 stop() { [ -f "$APP/daybook.py" ] && pkill -u "$(id -u)" -f "$APP/daybook.py" && sleep 1 || true; }
 
 if [ "${1:-}" = "--uninstall" ]; then
-  stop; rm -f "$MENU" "$AUTO" "$APP/daybook.py" "$APP/ui.html" "$APP/icon.svg"
+  stop
+  if grep -q '^# >>> daybook focus >>>' /etc/hosts; then
+    echo "Deep focus left some sites blocked. Unblocking them needs your password."
+    sudo /usr/bin/python3 -I "$APP/focus_hosts.py" < /dev/null
+  fi
+  rm -f "$MENU" "$AUTO" "$APP/daybook.py" "$APP/focus_hosts.py" "$APP/ui.html" "$APP/icon.svg"
   echo "Daybook removed. Your entries are still in $APP/data"; exit 0
 fi
 
@@ -44,12 +49,19 @@ if ! ready; then
   sudo apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1
   ready || { echo "The WebKit libraries did not load. Nothing was installed."; exit 1; }
 fi
+if ! command -v pkexec >/dev/null; then
+  echo "Installing Ubuntu's password box, which deep focus uses..."
+  sudo apt-get install -y pkexec || sudo apt-get install -y policykit-1 || echo "Not installed. Everything except deep focus will work."
+fi
 
 stop
 mkdir -p "$APP/data" "$(dirname "$MENU")" "$(dirname "$AUTO")"
 chmod 700 "$APP/data"
 base64 -d > "$APP/daybook.py" <<'B64'
 @PY@
+B64
+base64 -d > "$APP/focus_hosts.py" <<'B64'
+@HOSTS@
 B64
 base64 -d > "$APP/ui.html" <<'B64'
 @UI@
@@ -77,5 +89,5 @@ echo "Done. Daybook is on your desktop and will open by itself every time you lo
 echo "Can't see it? It sits behind your windows. Open 'Daybook' from the app menu to bring it forward."
 '''
 w=lambda t:'\n'.join(t[i:i+76] for i in range(0,len(t),76))
-sh=sh.replace('@PY@',w(b(D+'src/daybook.py'))).replace('@UI@',w(base64.b64encode(ui.encode()).decode())).replace('@ICON@',w(base64.b64encode(icon.encode()).decode()))
+sh=sh.replace('@PY@',w(b(D+'src/daybook.py'))).replace('@HOSTS@',w(b(D+'src/focus_hosts.py'))).replace('@UI@',w(base64.b64encode(ui.encode()).decode())).replace('@ICON@',w(base64.b64encode(icon.encode()).decode()))
 open(D+'daybook-install.sh','w').write(sh)

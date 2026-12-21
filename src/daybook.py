@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Daybook: a desktop calendar and daily sheet. Runs offline; data stays in this folder's data/ directory."""
-import json, os, shutil, sys
+import json, os, shutil, subprocess, sys, time
 
 # Position and "stay on the desktop" need X11 semantics; on Wayland this runs through XWayland.
 os.environ.setdefault("GDK_BACKEND", "x11")
@@ -22,6 +22,36 @@ APP_ID = "local.daybook.Widget"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 KEYS = ("days", "settings", "vision")
+
+# Deep focus
+FOCUS_MIN, BREAK_MIN = 50, 10
+HELPER = os.path.join(HERE, "focus_hosts.py")
+SITES = os.path.join(DATA, "blocked-sites.txt")
+SITES_START = """\
+# Sites that deep focus blocks, one per line. Edit this as you like; it is read each time a session starts.
+# "www." is added for you. Each Substack newsletter has its own address, so add the ones you read,
+# for example: somebody.substack.com
+# YouTube is left out on purpose, because the study music plays there.
+instagram.com
+whatsapp.com
+web.whatsapp.com
+substack.com
+open.substack.com
+facebook.com
+m.facebook.com
+messenger.com
+threads.net
+threads.com
+x.com
+twitter.com
+mobile.twitter.com
+reddit.com
+old.reddit.com
+tiktok.com
+snapchat.com
+web.snapchat.com
+pinterest.com
+"""
 
 
 def path(key):
@@ -51,12 +81,152 @@ def write(key, value):
     os.replace(tmp, path(key))
 
 
+def blocked_sites():
+    try:
+        with open(SITES, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        text = SITES_START
+    out = []
+    for line in text.splitlines():
+        site = line.split("#")[0].strip().lower().split("://")[-1].split("/")[0]  # a pasted link works too
+        if site:
+            out += [site] if site.startswith("www.") else [site, "www." + site]
+    return list(dict.fromkeys(out))
+
+
+def hosts_blocked():
+    try:
+        with open("/etc/hosts", encoding="utf-8", errors="replace") as f:
+            return "# >>> daybook focus >>>" in f.read()
+    except OSError:
+        return False
+
+
+class Focus:
+    """The pomodoro. The password goes to Ubuntu's own box (pkexec), never to Daybook, and is asked once
+    per session: the helper it starts stays alive to block and unblock until the session ends."""
+
+    def __init__(self, tell, notify):
+        self.tell, self.notify = tell, notify
+        self.proc, self.timer = None, 0
+        self.phase, self.sessions, self.ends, self.note = "off", 0, 0, ""
+
+    def show(self):
+        # The monotonic clock stops while the laptop is suspended, so sleep never counts as focus.
+        left = max(0, round(self.ends - time.monotonic())) if self.phase in ("focus", "break") else 0
+        self.tell("setFocus", {"phase": self.phase, "left": left, "sessions": self.sessions, "note": self.note})
+
+    def launch(self):
+        self.proc = subprocess.Popen(["pkexec", "--disable-internal-agent", "/usr/bin/python3", "-I", HELPER],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        GLib.io_add_watch(self.proc.stdout.fileno(), GLib.PRIORITY_DEFAULT,
+                          GLib.IOCondition.IN | GLib.IOCondition.HUP, self.on_reply, self.proc)
+
+    def send(self, line):
+        try:
+            self.proc.stdin.write((line + "\n").encode())
+            self.proc.stdin.flush()
+        except OSError:
+            pass  # the helper is gone; on_reply deals with it
+
+    def hang_up(self):
+        try:
+            self.proc.stdin.close()  # the helper unblocks everything, then exits
+        except OSError:
+            pass
+
+    def start(self):
+        if self.proc or self.phase not in ("off", "stale"):
+            return
+        cleaning = self.phase == "stale"
+        self.phase, self.sessions, self.note = "cleaning" if cleaning else "starting", 0, ""
+        try:
+            self.launch()
+        except OSError:
+            self.phase, self.note = "stale" if cleaning else "off", "Couldn't ask for your password"
+            return self.show()
+        if cleaning:
+            self.hang_up()
+        else:
+            self.send("block " + " ".join(blocked_sites()))
+        self.show()
+
+    def begin(self, phase, minutes):
+        self.phase, self.ends = phase, time.monotonic() + minutes * 60
+        self.show()
+
+    def on_reply(self, fd, _cond, proc):
+        data = os.read(fd, 4096)
+        if not data:
+            self.on_exit(proc)
+            return False
+        for line in data.decode(errors="replace").splitlines():
+            if line.startswith("error") and proc is self.proc:
+                self.end("Couldn't change the blocked sites")
+            elif line == "blocked" and self.phase == "starting":
+                self.begin("focus", FOCUS_MIN)
+                self.timer = GLib.timeout_add(1000, self.tick)
+        return True
+
+    def on_exit(self, proc):
+        proc.stdout.close()
+        proc.wait()
+        if proc is not self.proc:
+            return
+        self.proc = None
+        was = self.phase
+        self.stop_timer()
+        self.phase = "stale" if hosts_blocked() else "off"
+        if was == "starting":
+            self.note = "Not started: no password given"
+        elif was in ("focus", "break"):
+            self.note = "Focus stopped unexpectedly"
+        self.show()
+
+    def stop_timer(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def tick(self):
+        if time.monotonic() >= self.ends:
+            if self.phase == "focus":
+                self.sessions += 1
+                self.send("unblock")
+                self.begin("break", BREAK_MIN)
+                self.notify("Take %d minutes" % BREAK_MIN, "Session %d done. Your sites are open again." % self.sessions)
+            else:
+                self.send("block " + " ".join(blocked_sites()))
+                self.begin("focus", FOCUS_MIN)
+                self.notify("Back to work", "Break over. Your sites are blocked for %d minutes." % FOCUS_MIN)
+        else:
+            self.show()
+        return True
+
+    def end(self, note=""):
+        if self.phase not in ("starting", "focus", "break"):
+            return
+        self.stop_timer()
+        self.hang_up()
+        self.phase, self.note = "ending", note
+        self.show()
+
+    def check_stale(self):
+        """A power cut mid-session leaves the block behind. Offer to clear it."""
+        if self.phase == "off" and hosts_blocked():
+            self.phase, self.note = "stale", "Left over from last time"
+            self.show()
+        return False
+
+
 class Daybook(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         self.win = None
         self.front = False
         self.geo_timer = 0
+        self.focus = Focus(self.tell, self.notify)
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -82,6 +252,11 @@ class Daybook(Gtk.Application):
         for k in KEYS:  # last known good copy, refreshed at each start
             if state[k] is not None and os.path.exists(path(k)):
                 shutil.copy2(path(k), path(k) + ".bak")
+
+        if not os.path.exists(SITES):
+            with open(SITES, "w", encoding="utf-8") as f:
+                f.write(SITES_START)
+        GLib.timeout_add(3000, self.focus.check_stale)
 
         win = self.win = Gtk.ApplicationWindow(application=self, title="Daybook")
         win.set_decorated(False)
@@ -135,6 +310,14 @@ class Daybook(Gtk.Application):
 
     def tell(self, name, value):
         self.view.run_javascript("window.%s&&%s(%s)" % (name, name, json.dumps(value)), None, None)
+
+    def notify(self, title, body, urgent=False):
+        n = Gio.Notification.new(title)
+        n.set_body(body)
+        n.set_default_action("app.show-board")
+        if urgent:
+            n.set_priority(Gio.NotificationPriority.URGENT)
+        self.send_notification(title, n)
 
     def on_size(self, _view, size):
         """Scale everything up with the window, so text stays readable on big screens."""
@@ -213,12 +396,15 @@ class Daybook(Gtk.Application):
         elif kind == "full":
             self.set_full(bool(m["value"]))
         elif kind == "notify":
-            n = Gio.Notification.new(m["title"])
-            n.set_body(m["body"])
-            n.set_default_action("app.show-board")
-            if m.get("urgent"):
-                n.set_priority(Gio.NotificationPriority.URGENT)
-            self.send_notification(m["title"], n)
+            self.notify(m["title"], m["body"], m.get("urgent"))
+        elif kind == "open" and m["url"].startswith("https://"):
+            if self.front:  # otherwise the browser would open behind the board
+                self.set_front(False)
+            Gio.AppInfo.launch_default_for_uri(m["url"], None)
+        elif kind == "focus-start":
+            self.focus.start()
+        elif kind == "focus-end":
+            self.focus.end()
         elif kind in ("move", "resize") and not self.full:
             _s, x, y = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
             if kind == "move":

@@ -17,7 +17,7 @@ You need Ubuntu 22.04 or newer.
    bash ~/Downloads/daybook-install.sh
    ```
 
-That's it. It may ask for your password once, to install Ubuntu's web display library. Daybook then opens by itself every time you log in.
+That's it. It may ask for your password once, to install the parts of Ubuntu it needs. Daybook then opens by itself every time you log in.
 
 | To do this | Do this |
 | --- | --- |
@@ -35,9 +35,15 @@ That's it. It may ask for your password once, to install Ubuntu's web display li
 
 ## How to use it
 
-**When you sit down:** answer the check-in. Is your phone away? Is there a book near you? What are you working on? Then put today's tasks on the yellow note.
+**When you sit down:** answer the check-in. Is your phone away? Is there a notebook near you? What are you working on? Then put today's tasks on the yellow note.
 
-**During the day:** click today on the calendar and fill in the receipt, hour by hour. A reminder comes every 3 hours, and clicking it opens the board.
+| On the to-do note | Do this |
+| --- | --- |
+| Add a task | Type on the empty line, then press Enter |
+| Tick it off | Click its box |
+| Delete it | Point at the task and click the **×** on its right. Clearing the text works too |
+
+**During the day:** click today on the calendar and fill in the receipt, hour by hour. It has all 24 hours, from 7 am to 6 am the next morning. A reminder comes every 3 hours, and clicking it opens the board.
 
 ![The daily receipt](docs/receipt.png)
 
@@ -48,6 +54,27 @@ That's it. It may ask for your password once, to install Ubuntu's web display li
 **After 1 am:** go to sleep, dummy. The board comes back at 7 am, when the new day starts.
 
 ![The sleep screen](docs/sleep.png)
+
+### Study music
+
+The **Study music** button next to the date opens [this YouTube video](https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq) in your browser. To use another video, change `MUSIC` at the top of the script in `src/ui.html`.
+
+### Deep focus
+
+The **Deep focus** button starts a pomodoro timer: 50 minutes with distracting websites blocked, then a 10 minute break with everything open, over and over until you stop it.
+
+- **To start:** click it and enter your password in the box Ubuntu shows. You are asked once per session. Daybook never sees the password.
+- **To stop:** double-click it. Before you have finished 2 sessions, you have to write down why. The reason is kept with that day.
+- **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok and a few more are there to begin with.
+
+Good to know:
+
+- It blocks websites on this computer, not apps on your phone.
+- Each Substack newsletter has its own address, so add the ones you read, like `somebody.substack.com`.
+- A tab that was already open may keep showing its page until you reload it.
+- A VPN or proxy can get around the block.
+
+Quitting Daybook or shutting down also unblocks the sites. If the power goes out during a session, the button says **Unblock sites** the next time Daybook opens.
 
 ### How a day gets coloured in
 
@@ -69,15 +96,16 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | --- | --- |
 | `src/ui.html` | The whole board: layout, colours, timers, insights. Plain HTML, CSS and JavaScript |
 | `src/daybook.py` | The desktop window (GTK and WebKit). It keeps the board behind your other windows, saves your entries, and sends notifications |
+| `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
 
-The board checks the clock every second. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server, and nothing is sent anywhere.
+The board checks the clock every second. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server, and your entries are never sent anywhere.
 
 Your entries are saved as plain JSON files in `~/.local/share/daybook/data`. Copy that folder to back them up.
 
 ### Change it
 
-The times, the hours needed for a full sheet, and the quotes are at the top of the script in `src/ui.html`. After editing, run:
+The times, the hours needed for a full sheet, and the quotes are at the top of the script in `src/ui.html`. The focus and break lengths are at the top of `src/daybook.py`. After editing, run:
 
 ```
 python3 build.py
@@ -95,7 +123,3 @@ DAYBOOK_NOW=2026-12-22T01:30 python3 ~/.local/share/daybook/daybook.py
 ## Fonts
 
 Gabarito, Shantell Sans, DM Mono and Dela Gothic One are used under the SIL Open Font License. Their licences are in `fonts/`.
-
-**things i wanna add**
-- launch to a study music youtube video
-- a deep focus mode which shuts down/ blocks distracting websites (from /hosts/) and launches a pomodoro timer. 
