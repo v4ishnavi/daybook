@@ -4,7 +4,7 @@ A calendar that lives on your Ubuntu desktop and asks what you actually did toda
 
 ![The Daybook board on the desktop](docs/board.png)
 
-Inspired by [The Art of Being DISGUSTINGLY Locked In](https://www.youtube.com/watch?v=2Ps4v7b1lt0) by The Angry Explainer, made my claude. 
+Inspired by [The Art of Being DISGUSTINGLY Locked In](https://www.youtube.com/watch?v=2Ps4v7b1lt0) by The Angry Explainer, made by claude. 
 
 ## Set up
 
