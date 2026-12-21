@@ -124,7 +124,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 .sticky{color:var(--sink);font-family:var(--hand);font-size:15px;display:flex;flex-direction:column;min-height:0;padding:12px 14px 10px;
   border-radius:3px 3px 26px 3px;transition:background-color 1.5s}
 .sticky h2{font-size:16px;font-weight:700;display:flex;justify-content:space-between;margin-bottom:4px}
-#todo{flex:1.1;background:var(--todo);transform:rotate(-.7deg)}
+#todo{flex:1.1;background:var(--todo)}
 #think{flex:.85;background:var(--think);transform:rotate(.6deg)}
 #think textarea{flex:1;resize:none;width:100%;line-height:1.45}
 #tlist{overflow:auto;flex:1;min-height:0}
@@ -546,7 +546,7 @@ $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
 
 /* ---------- study music and deep focus. The timer and the blocking live in daybook.py ---------- */
-$('music').onclick=()=>{if(host)post({type:'open',url:MUSIC});else open(MUSIC,'_blank','noopener')};
+$('music').onclick=()=>{if(host)post({type:'music',url:MUSIC});else open(MUSIC,'_blank','noopener')};
 let F={phase:'off',left:0,sessions:0},lastTap=-1e9;
 window.setFocus=f=>{
   if(f.sessions>F.sessions)edit(T,d=>{const o=d.focus||(d.focus={});o.done=(o.done||0)+1});

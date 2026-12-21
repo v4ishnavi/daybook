@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Daybook: a desktop calendar and daily sheet. Runs offline; data stays in this folder's data/ directory."""
-import json, os, shutil, subprocess, sys, time
+import http.server, json, os, re, shutil, subprocess, sys, threading, time
 
 # Position and "stay on the desktop" need X11 semantics; on Wayland this runs through XWayland.
 os.environ.setdefault("GDK_BACKEND", "x11")
@@ -31,7 +31,6 @@ SITES_START = """\
 # Sites that deep focus blocks, one per line. Edit this as you like; it is read each time a session starts.
 # "www." is added for you. Each Substack newsletter has its own address, so add the ones you read,
 # for example: somebody.substack.com
-# YouTube is left out on purpose, because the study music plays there.
 instagram.com
 whatsapp.com
 web.whatsapp.com
@@ -52,6 +51,102 @@ snapchat.com
 web.snapchat.com
 pinterest.com
 """
+STREAMING_HEAD = "# Streaming"
+STREAMING = STREAMING_HEAD + """ (keep this line, or an update adds these again)
+netflix.com
+primevideo.com
+app.primevideo.com
+hotstar.com
+jiohotstar.com
+jiocinema.com
+sonyliv.com
+zee5.com
+mxplayer.in
+disneyplus.com
+hulu.com
+max.com
+play.max.com
+hbomax.com
+play.hbomax.com
+tv.apple.com
+crunchyroll.com
+twitch.tv
+"""
+
+
+OLD_NOTE = "# YouTube is left out on purpose, because the study music plays there.\n"
+YOUTUBE_HEAD = "# YouTube"
+YOUTUBE = YOUTUBE_HEAD + """ (keep this line, or an update adds these again)
+# The study music button still works. It plays its one video through youtube-nocookie.com, so leave that out.
+youtube.com
+m.youtube.com
+music.youtube.com
+youtu.be
+"""
+
+
+def with_updates(text):
+    """Add the groups that a list made by an older version lacks. Your own edits stay."""
+    text = text.replace(OLD_NOTE, "")
+    for head, group in ((STREAMING_HEAD, STREAMING), (YOUTUBE_HEAD, YOUTUBE)):
+        if head not in text:
+            text = text.rstrip("\n") + "\n\n" + group
+    return text
+
+
+def prepare_sites():
+    try:
+        with open(SITES, encoding="utf-8") as f:
+            old = f.read()
+    except FileNotFoundError:
+        old = None
+    new = with_updates(SITES_START if old is None else old)
+    if new != old:
+        with open(SITES, "w", encoding="utf-8") as f:
+            f.write(new)
+
+
+# YouTube refuses to play inside a page that has no web address, so this one page is served to this computer only.
+PLAYER = """<!DOCTYPE html><meta charset="utf-8"><title>Study music</title>
+<style>html,body{margin:0;height:100%%;background:#000;color:#a9a9b0;font:15px sans-serif}
+body{display:flex;flex-direction:column}iframe{flex:1;border:0}p{margin:10px;text-align:center}a{color:#b5e3ee}</style>
+<iframe src="https://www.youtube-nocookie.com/embed/%(id)s?autoplay=1&rel=0" title="Study music"
+ allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<p>Not playing? Press play in the video, or <a href="https://youtu.be/%(id)s">open it on YouTube</a> (blocked during deep focus).</p>"""
+player_url = None
+
+
+class PlayerPage(http.server.BaseHTTPRequestHandler):
+    video = ""
+
+    def do_GET(self):
+        body = (PLAYER % {"id": self.video}).encode()
+        self.send_response(200 if self.path == "/" else 404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body) if self.path == "/" else 0))
+        self.end_headers()
+        if self.path == "/":
+            self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+def music_page(url):
+    """The address of the page that plays only this video. Links that are not a YouTube video open as they are."""
+    global player_url
+    found = re.search(r"(?:youtu\.be/|[?&]v=|/embed/)([\w-]{11})(?![\w-])", url)
+    if not found:
+        return url
+    PlayerPage.video = found.group(1)
+    if not player_url:
+        try:
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), PlayerPage)
+        except OSError:
+            return url
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        player_url = "http://127.0.0.1:%d/" % server.server_port
+    return player_url
 
 
 def path(key):
@@ -86,7 +181,7 @@ def blocked_sites():
         with open(SITES, encoding="utf-8") as f:
             text = f.read()
     except OSError:
-        text = SITES_START
+        text = with_updates(SITES_START)
     out = []
     for line in text.splitlines():
         site = line.split("#")[0].strip().lower().split("://")[-1].split("/")[0]  # a pasted link works too
@@ -253,9 +348,7 @@ class Daybook(Gtk.Application):
             if state[k] is not None and os.path.exists(path(k)):
                 shutil.copy2(path(k), path(k) + ".bak")
 
-        if not os.path.exists(SITES):
-            with open(SITES, "w", encoding="utf-8") as f:
-                f.write(SITES_START)
+        prepare_sites()
         GLib.timeout_add(3000, self.focus.check_stale)
 
         win = self.win = Gtk.ApplicationWindow(application=self, title="Daybook")
@@ -397,10 +490,10 @@ class Daybook(Gtk.Application):
             self.set_full(bool(m["value"]))
         elif kind == "notify":
             self.notify(m["title"], m["body"], m.get("urgent"))
-        elif kind == "open" and m["url"].startswith("https://"):
+        elif kind == "music" and m["url"].startswith("https://"):
             if self.front:  # otherwise the browser would open behind the board
                 self.set_front(False)
-            Gio.AppInfo.launch_default_for_uri(m["url"], None)
+            Gio.AppInfo.launch_default_for_uri(music_page(m["url"]), None)
         elif kind == "focus-start":
             self.focus.start()
         elif kind == "focus-end":

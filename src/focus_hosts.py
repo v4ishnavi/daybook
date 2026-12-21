@@ -18,7 +18,7 @@ def put(sites):
         old = f.read()
     new = OURS.sub("", old)
     if sites:
-        rows = "".join("0.0.0.0 %s\n:: %s\n" % (s, s) for s in sites)
+        rows = "".join("127.0.0.1 %s\n::1 %s\n" % (s, s) for s in sites)
         new += "\n%s\n%s%s\n" % (START, rows, END)
     if new == old:
         return

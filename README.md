@@ -57,7 +57,7 @@ That's it. It may ask for your password once, to install the parts of Ubuntu it 
 
 ### Study music
 
-The **Study music** button next to the date opens [this YouTube video](https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq) in your browser. To use another video, change `MUSIC` at the top of the script in `src/ui.html`.
+The **Study music** button next to the date plays [this YouTube video](https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq) in your browser, on a page with nothing else on it. It keeps working during deep focus, when the rest of YouTube is blocked. To use another video, change `MUSIC` at the top of the script in `src/ui.html`.
 
 ### Deep focus
 
@@ -65,12 +65,14 @@ The **Deep focus** button starts a pomodoro timer: 50 minutes with distracting w
 
 - **To start:** click it and enter your password in the box Ubuntu shows. You are asked once per session. Daybook never sees the password.
 - **To stop:** double-click it. Before you have finished 2 sessions, you have to write down why. The reason is kept with that day.
-- **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok and a few more are there to begin with.
+- **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok, YouTube, Netflix, Prime Video, JioHotstar, SonyLIV and more are there to begin with.
 
 Good to know:
 
 - It blocks websites on this computer, not apps on your phone.
 - Each Substack newsletter has its own address, so add the ones you read, like `somebody.substack.com`.
+- YouTube videos embedded in other websites, like course pages, may still play.
+- Prime Video is blocked at `primevideo.com`. Videos inside the Amazon shop still play, because blocking those would block the whole shop. Add `amazon.in` if you want that.
 - A tab that was already open may keep showing its page until you reload it.
 - A VPN or proxy can get around the block.
 
