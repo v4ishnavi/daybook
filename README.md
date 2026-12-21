@@ -31,6 +31,34 @@ Done! It opens by itself every time you log in. 🎉
 | 📊 **Insights** | See what you keep avoiding, and why. |
 | 🌙 **Bedtime** | After 1 am the whole board says GO TO SLEEP DUMMY. |
 
+## 📸 See it all
+
+### 🧾 The receipt
+
+All 24 hours, plus the thing you avoided and how it made you feel.
+
+![The daily receipt, with 24 hours to fill in](docs/receipt.png)
+
+### 📊 Insights
+
+Your habits, in colour.
+
+![The Insights page, with charts of what you avoid and where your hours go](docs/insights.png)
+
+### 🍅 Deep focus
+
+A little pep talk before the internet's fun parts close.
+
+![The deep focus pop-up, with a quote and a button to restart Firefox](docs/focus.png)
+
+### 🌙 Bedtime
+
+It is not asking.
+
+![The sleep screen, which says GO TO SLEEP DUMMY](docs/sleep.png)
+
+*Everything in these pictures is made up.*
+
 ## 🍅 Deep focus in 3 steps
 
 1. Click **Deep focus** and type your password in Ubuntu's box.
