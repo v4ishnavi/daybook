@@ -24,12 +24,13 @@ Done! It opens by itself every time you log in. 🎉
 | | |
 | --- | --- |
 | 🧾 **Receipt** | Write down all 24 hours. Your memory lies, the receipt doesn't. |
-| 🍅 **Deep focus** | 50 minutes on, 10 minutes off. Instagram, YouTube, Netflix and friends are blocked. |
+| 🍅 **Deep focus** | 50 minutes on, 10 minutes off. Instagram, YouTube, Netflix and friends are blocked. It rings when time's up, and **+10 minutes** buys you more. |
 | 🎧 **Study music** | One click, one lofi video. It still plays while YouTube is blocked. |
 | ✅ **To-dos** | Type to add, tick when done, press **×** to delete. |
-| 📅 **Calendar** | Exercise fills half the circle, your receipt fills the other half. Collect full circles. |
-| 📊 **Insights** | See what you keep avoiding, and why. |
-| 🌙 **Bedtime** | After 1 am the whole board says GO TO SLEEP DUMMY. |
+| 📅 **Calendar** | Exercise fills half the circle, your receipt fills the other half. Miss a day and it shouts **YOU CAN'T MISS 2 DAYS!** |
+| 📊 **Insights** | See what you keep avoiding, why, and how much you actually focused. |
+| 📝 **Google Doc** | Each morning, yesterday's receipt, finished to-dos and random thoughts land in your Google Doc. |
+| 🌙 **Bedtime** | After 1 am the whole board says GO TO SLEEP DUMMY, and offers a 10-minute lock you can't escape. 🔒 |
 
 ## 📸 See it all
 
@@ -53,24 +54,25 @@ A little pep talk before it blocks all distracting websites for a session of dee
 
 ### 🌙 Bedtime
 
-It is not asking.
+It is not asking. Hit **Lock distractions for 10 min** and the scrolling stops, no take-backs.
 
 ![The sleep screen, which says GO TO SLEEP DUMMY](docs/sleep.png)
 
 *Everything in these pictures is made up.*
 
-## 🍅 Deep focus in 3 steps
+## 🍅 Deep focus in 4 steps
 
 1. Click **Deep focus** and type your password in Ubuntu's box.
 2. Work. All distracting websites are inaccessible. 
-3. Double-click to stop. Quitting before 2 sessions? You have to write down why. 👀
+3. 🔔 Ding! Take your break, or grab **10 more minutes**.
+4. Double-click to stop. Quitting before 2 sessions? You have to write down why. 👀
 
 > [!TIP]
 > Pick your own sites to block in `~/.local/share/daybook/data/blocked-sites.txt`.
 
 ## 🔒 Your stuff stays yours
 
-No account, no server. Everything you write is saved on your own computer.
+No account, no server. Everything you write is saved on your own computer. It only goes to Google Docs if you connect your own doc.
 
 ## 📖 Want more?
 

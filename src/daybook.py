@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Daybook: a desktop calendar and daily sheet. Runs offline; data stays in this folder's data/ directory."""
-import glob, http.server, json, os, re, shutil, signal, subprocess, sys, threading, time
+import glob, http.server, json, os, re, shutil, signal, subprocess, sys, threading, time, urllib.error, urllib.request
 
 PLAIN_ENV = dict(os.environ)  # for starting Firefox: without the two settings below, which are only for Daybook
 
@@ -27,6 +27,8 @@ KEYS = ("days", "settings", "vision")
 
 # Deep focus
 FOCUS_MIN, BREAK_MIN = 50, 10
+EXTRA_MIN = 10  # the "+10 min" button
+LOCK_MIN = 10   # the bedtime lock, which can't be ended early
 HELPER = os.path.join(HERE, "focus_hosts.py")
 SITES = os.path.join(DATA, "blocked-sites.txt")
 SITES_START = """\
@@ -192,12 +194,41 @@ def blocked_sites():
     return list(dict.fromkeys(out))
 
 
-def hosts_blocked():
+def hosts_state():
+    """(blocked, hold time): whether Daybook's block is in /etc/hosts, and until when a bedtime lock holds it."""
     try:
         with open("/etc/hosts", encoding="utf-8", errors="replace") as f:
-            return "# >>> daybook focus >>>" in f.read()
+            text = f.read()
     except OSError:
-        return False
+        return False, 0
+    hold = re.search(r"^# hold until (\d+)$", text, re.M)
+    return "# >>> daybook focus >>>" in text, int(hold.group(1)) if hold else 0
+
+
+SOUNDS = ("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga", "/usr/share/sounds/freedesktop/stereo/complete.oga",
+          "/usr/share/sounds/Yaru/stereo/complete.oga")
+DOC_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
+
+
+def post_doc(url, payload):
+    """Sends one day to the script in the person's Google Doc. Returns (ok, why not)."""
+    if not DOC_URL.fullmatch(url or ""):
+        return False, "That isn't a Web app link"
+    req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "text/plain;charset=utf-8"})
+    try:  # Google answers with a redirect, which urllib follows as a GET: that is how Apps Script works
+        with urllib.request.urlopen(req, timeout=40) as r:
+            body = r.read(4000).decode("utf-8", "replace").strip()
+    except urllib.error.HTTPError as e:
+        return False, "Google said %d. Check the link" % e.code
+    except (OSError, ValueError):
+        return False, "No internet connection. It tries again later"
+    if body == "ok":
+        return True, ""
+    if body == "wrong key":
+        return False, "The script has an old key. Copy the script again"
+    if "<html" in body.lower():
+        return False, 'Set "Who has access" to Anyone, then deploy again'
+    return False, "Unexpected answer from Google"
 
 
 class Firefox:
@@ -261,19 +292,28 @@ class Firefox:
 
 
 class Focus:
-    """The pomodoro. The password goes to Ubuntu's own box (pkexec), never to Daybook, and is asked once
-    per session: the helper it starts stays alive to block and unblock until the session ends."""
+    """The pomodoro, and the bedtime lock. The password goes to Ubuntu's own box (pkexec), never to Daybook,
+    and is asked once per session: the helper it starts stays alive to block and unblock until the session ends."""
 
-    def __init__(self, tell, notify):
-        self.tell, self.notify = tell, notify
+    def __init__(self, app):
+        self.app, self.tell, self.notify = app, app.tell, app.notify
         self.proc, self.timer = None, 0
         self.phase, self.sessions, self.ends, self.note = "off", 0, 0, ""
+        self.mode, self.started, self.bonus, self.until = "pomodoro", 0, False, 0
         self.close_firefox = self.restarting = False
 
     def show(self):
         # The monotonic clock stops while the laptop is suspended, so sleep never counts as focus.
-        left = max(0, round(self.ends - time.monotonic())) if self.phase in ("focus", "break") else 0
-        self.tell("setFocus", {"phase": self.phase, "left": left, "sessions": self.sessions, "note": self.note})
+        left = max(0, round(self.ends - time.monotonic())) if self.phase in ("focus", "break", "lock") else 0
+        self.tell("setFocus", {"phase": self.phase, "left": left, "sessions": self.sessions, "note": self.note,
+                               "until": self.until})
+
+    def log(self, **what):
+        """What goes into today's insights."""
+        self.tell("focusLog", what)
+
+    def focused(self):
+        return max(0, round((time.monotonic() - self.started) / 60))
 
     def launch(self):
         self.proc = subprocess.Popen(["pkexec", "--disable-internal-agent", "/usr/bin/python3", "-I", HELPER],
@@ -294,15 +334,17 @@ class Focus:
         except OSError:
             pass
 
-    def ask_firefox(self, again):
+    def ask_firefox(self, mode):
+        """The pop-up with a quote. For the bedtime lock it shows even without Firefox."""
         firefox = Firefox.find()
-        if firefox:
-            self.tell("askFox", {"again": again, "keeps": firefox.keeps_tabs()})
+        if firefox or mode == "lock":
+            self.app.pop("askFox", {"mode": mode, "open": bool(firefox), "keeps": bool(firefox and firefox.keeps_tabs())},
+                         auto=mode == "again")
         return bool(firefox)
 
     def restart_firefox(self):
         firefox = Firefox.find()
-        if self.restarting or self.phase != "focus" or not firefox or not firefox.keeps_tabs():
+        if self.restarting or self.phase not in ("focus", "lock") or not firefox or not firefox.keeps_tabs():
             return
         self.restarting, self.note = True, "Restarting Firefox..."
         self.show()
@@ -316,18 +358,18 @@ class Focus:
 
         def done(note):
             self.restarting = False
-            if self.phase in ("focus", "break"):
+            if self.phase in ("focus", "break", "lock"):
                 self.note = note
                 self.show()
         threading.Thread(target=work, daemon=True).start()
 
-    def start(self, close=None):
+    def start(self, close=None, mode="pomodoro"):
         """close: restart Firefox once the sites are blocked. None means the person has not been asked yet."""
         if self.proc or self.phase not in ("off", "stale"):
             return
-        if self.phase == "off" and close is None and self.ask_firefox(False):
+        if self.phase == "off" and mode == "pomodoro" and close is None and self.ask_firefox("start"):
             return
-        self.close_firefox = bool(close)
+        self.close_firefox, self.mode = bool(close), "lock" if mode == "lock" else "pomodoro"
         cleaning = self.phase == "stale"
         self.phase, self.sessions, self.note = "cleaning" if cleaning else "starting", 0, ""
         try:
@@ -343,6 +385,8 @@ class Focus:
 
     def begin(self, phase, minutes):
         self.phase, self.ends = phase, time.monotonic() + minutes * 60
+        if phase == "focus":
+            self.started = time.monotonic()
         self.show()
 
     def on_reply(self, fd, _cond, proc):
@@ -352,9 +396,15 @@ class Focus:
             return False
         for line in data.decode(errors="replace").splitlines():
             if line.startswith("error") and proc is self.proc:
-                self.end("Couldn't change the blocked sites")
+                self.end("Couldn't change the blocked sites", force=True)
             elif line == "blocked" and self.phase == "starting":
-                self.begin("focus", FOCUS_MIN)
+                if self.mode == "lock":
+                    self.send("hold %d" % (LOCK_MIN * 60))  # quitting Daybook won't end it either
+                    self.begin("lock", LOCK_MIN)
+                    self.log(lock=1)
+                else:
+                    self.bonus = False
+                    self.begin("focus", FOCUS_MIN)
                 self.timer = GLib.timeout_add(1000, self.tick)
                 if self.close_firefox:  # only now, so cancelling the password leaves Firefox alone
                     self.restart_firefox()
@@ -368,11 +418,12 @@ class Focus:
         self.proc = None
         was = self.phase
         self.stop_timer()
-        self.phase = "stale" if hosts_blocked() else "off"
+        self.phase = "off"
         if was == "starting":
             self.note = "Not started: no password given"
-        elif was in ("focus", "break"):
+        elif was in ("focus", "break", "lock"):
             self.note = "Focus stopped unexpectedly"
+        self.check_stale(quiet=True)
         self.show()
 
     def stop_timer(self):
@@ -381,35 +432,74 @@ class Focus:
             self.timer = 0
 
     def tick(self):
-        if time.monotonic() >= self.ends:
-            if self.phase == "focus":
-                self.sessions += 1
-                self.note = ""
-                self.send("unblock")
-                self.begin("break", BREAK_MIN)
-                self.notify("Take %d minutes" % BREAK_MIN, "Session %d done. Your sites are open again." % self.sessions)
-            else:
-                self.send("block " + " ".join(blocked_sites()))
-                self.begin("focus", FOCUS_MIN)
-                asked = self.ask_firefox(True)
-                self.notify("Back to work", "Break over. Your sites are blocked for %d minutes.%s"
-                            % (FOCUS_MIN, " Click here to clear open tabs." if asked else ""))
-        else:
+        if time.monotonic() < self.ends:
             self.show()
+        elif self.phase == "focus":
+            if not self.bonus:
+                self.sessions += 1
+            self.log(mins=self.focused(), done=not self.bonus)
+            self.note = ""
+            self.send("unblock")
+            self.begin("break", BREAK_MIN)
+            self.app.ring()
+            self.app.pop("sessionDone", {"sessions": self.sessions, "bonus": self.bonus, "brk": BREAK_MIN,
+                                         "extra": EXTRA_MIN}, auto=True)
+            self.notify("Take %d minutes" % BREAK_MIN, "Session %d done. Your sites are open again." % self.sessions)
+        elif self.phase == "break":
+            self.bonus = False
+            self.send("block " + " ".join(blocked_sites()))
+            self.begin("focus", FOCUS_MIN)
+            self.app.ring()
+            asked = self.ask_firefox("again")
+            self.notify("Back to work", "Break over. Your sites are blocked for %d minutes.%s"
+                        % (FOCUS_MIN, " Click here to clear open tabs." if asked else ""))
+        elif self.phase == "lock":
+            self.send("unblock")
+            self.stop_timer()
+            self.hang_up()
+            self.phase, self.note = "ending", ""
+            self.show()
+            self.notify("Lock over", "Your sites are open again. Now go to sleep.")
         return True
 
-    def end(self, note=""):
-        if self.phase not in ("starting", "focus", "break"):
+    def extend(self):
+        """Ten more minutes: added to the session, or straight back to focus from a break."""
+        if self.phase == "focus":
+            self.ends += EXTRA_MIN * 60
+        elif self.phase == "break":
+            self.send("block " + " ".join(blocked_sites()))
+            self.bonus = True  # counts as more of the same session
+            self.begin("focus", EXTRA_MIN)
+        else:
             return
+        self.log(extended=1)
+        self.show()
+
+    def end(self, note="", force=False):
+        if self.phase not in ("starting", "focus", "break") and not (force and self.phase == "lock"):
+            return  # the bedtime lock can't be ended early
+        if self.phase == "focus":
+            self.log(mins=self.focused())
         self.stop_timer()
         self.hang_up()
         self.phase, self.note = "ending", note
         self.show()
 
-    def check_stale(self):
-        """A power cut mid-session leaves the block behind. Offer to clear it."""
-        if self.phase == "off" and hosts_blocked():
-            self.phase, self.note = "stale", "Left over from last time"
+    def check_stale(self, quiet=False):
+        """A power cut mid-session leaves the block behind. Offer to clear it, unless a bedtime lock still holds."""
+        if self.phase not in ("off", "held"):
+            return False
+        blocked, until = hosts_state()
+        if until > time.time():
+            self.phase, self.until, self.note = "held", until, ""
+            GLib.timeout_add_seconds(5, self.check_stale)
+        elif blocked:
+            self.phase, self.until = "stale", 0
+            if not quiet:
+                self.note = "Left over from last time"
+        else:
+            self.phase, self.until = "off", 0
+        if not quiet:
             self.show()
         return False
 
@@ -420,7 +510,7 @@ class Daybook(Gtk.Application):
         self.win = None
         self.front = False
         self.geo_timer = 0
-        self.focus = Focus(self.tell, self.notify)
+        self.focus = Focus(self)
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -502,6 +592,45 @@ class Daybook(Gtk.Application):
 
     def tell(self, name, value):
         self.view.run_javascript("window.%s&&%s(%s)" % (name, name, json.dumps(value)), None, None)
+
+    def pop(self, name, value, auto=False):
+        """Shows a pop-up in front of other windows. back: send the board back down once it is answered."""
+        back = not self.front
+        if back:
+            self.set_front(True)
+        self.tell(name, dict(value, back=back, auto=auto))
+
+    def ring(self):
+        for player in ("paplay", "pw-play"):
+            if shutil.which(player):
+                for sound in SOUNDS:
+                    if os.path.exists(sound):
+                        subprocess.Popen([player, sound], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        return
+        if shutil.which("canberra-gtk-play"):
+            subprocess.Popen(["canberra-gtk-play", "-i", "alarm-clock-elapsed"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            self.tell("beep", 1)  # the board plays a tone itself
+
+    def in_background(self, work, *args):
+        def run():
+            for name, value in work(*args):
+                GLib.idle_add(self.tell, name, value)
+        threading.Thread(target=run, daemon=True).start()
+
+    @staticmethod
+    def doc_test(url, key):
+        ok, why = post_doc(url, {"key": key, "test": True})
+        yield "docTest", {"ok": ok, "why": why, "url": url}
+
+    @staticmethod
+    def doc_send(url, items):
+        for item in items:
+            ok, why = post_doc(url, item["payload"])
+            yield "docSent", {"day": item["day"], "ok": ok, "why": why}
+            if not ok:
+                break
+        yield "docDone", True
 
     def notify(self, title, body, urgent=False):
         n = Gio.Notification.new(title)
@@ -594,7 +723,16 @@ class Daybook(Gtk.Application):
                 self.set_front(False)
             Gio.AppInfo.launch_default_for_uri(music_page(m["url"]), None)
         elif kind == "focus-start":
-            self.focus.start(m.get("close"))
+            self.focus.start(m.get("close"), m.get("mode", "pomodoro"))
+        elif kind == "lock-ask":
+            if self.focus.phase == "off":
+                self.focus.ask_firefox("lock")
+        elif kind == "focus-extend":
+            self.focus.extend()
+        elif kind == "doc-test":
+            self.in_background(self.doc_test, m["url"], m["key"])
+        elif kind == "doc-send":
+            self.in_background(self.doc_send, m["url"], m["items"][:60])
         elif kind == "fox-restart":
             self.focus.restart_firefox()
         elif kind == "focus-end":

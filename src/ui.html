@@ -55,7 +55,15 @@ body.full #app{border-radius:0}body.full #grip{display:none}body.full #grab{curs
 #tools #focus.on{background:var(--accent);color:var(--on)}
 #tools #focus.brk{border-style:dashed}
 #fnote{font-size:13px;line-height:1.2;color:var(--soft);text-align:center}#fnote:empty{display:none}
-.ask{position:absolute;inset:0;z-index:22;display:none;place-items:center;background:color-mix(in srgb,var(--ground) 78%,transparent)}
+#tools #more{height:auto;border:0;font-size:13px;font-weight:600;text-decoration:underline;margin-top:-4px}
+#miss{font:400 21px/1.1 var(--shout);color:#ff8f87;margin:2px 0 6px;letter-spacing:.01em}
+.ask .scroll{max-height:min(560px,calc(100vh - 80px));overflow:auto}
+.ask ol{margin:6px 0 0 20px;color:var(--ink);font-size:15px;line-height:1.35}.ask ol li{margin-bottom:9px}
+.ask textarea{width:100%;height:64px;font:12px/1.3 monospace;background:var(--ground);color:var(--soft);border-radius:8px;padding:6px;margin-top:6px;resize:none}
+.ask .small{flex:none;padding:3px 10px;font-size:13px;margin-top:6px}
+#gstat{margin:12px 0 0}#gstat.ok{color:var(--ink);font-weight:600}
+#fstats{display:flex;flex-wrap:wrap;gap:10px 30px;margin:4px 0 10px}#fstats b{display:block;font-size:26px;font-weight:800;line-height:1.1}#fstats span{font-size:13px;color:var(--soft)}
+.ask{position:absolute;inset:0;z-index:30;display:none;place-items:center;background:color-mix(in srgb,var(--ground) 78%,transparent)}
 .ask.show{display:grid}
 .ask form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,90%)}
 .ask h2{font-size:22px}.ask p{color:var(--soft);margin:4px 0 14px}
@@ -230,6 +238,7 @@ body:not([data-phase=sleep]) #cards>.card:nth-child(2){--card:#ffd3b5;--line:#e0
 body:not([data-phase=sleep]) #cards>.card:nth-child(3){--card:#bcd7f7;--line:#8fb3dd;--soft:#3f5878;--ink:#14263d;--accent:#2f629e;--on:#fff}
 body:not([data-phase=sleep]) #cards>.card:nth-child(4){--card:#d6c8f5;--line:#b09cdc;--soft:#574880;--ink:#271a45;--accent:#6a4bb0;--on:#fff}
 body:not([data-phase=sleep]) #cards>.card:nth-child(5){--card:#bfe6ee;--line:#8cc3cf;--soft:#36606b;--ink:#0f3038;--accent:#1f7185;--on:#fff}
+body:not([data-phase=sleep]) #cards>.card:nth-child(7){--card:#fcebaa;--line:#dcc56b;--soft:#6e5c1c;--ink:#3a2f08;--accent:#94740f;--on:#fff}
 body:not([data-phase=sleep]) #cards>.card:nth-child(6){--card:#f9c6d9;--line:#dd97b2;--soft:#7d3f58;--ink:#3f1427;--accent:#a83a68;--on:#fff}
 body:not([data-phase=sleep]) #nums div:nth-child(1) b{color:#fcebaa}
 body:not([data-phase=sleep]) #nums div:nth-child(2) b{color:#ffd0ae}
@@ -249,6 +258,8 @@ body:not([data-phase=sleep]) .card,body:not([data-phase=sleep]) #vision{color:va
 #sleep h1 span:last-child{font-size:.87em}
 #sleep footer{display:flex;align-items:center;gap:20px;font-size:18px}
 #sleep p{flex:1}
+#lock{border:2px solid #8ba4ff;color:#c3d0ff;font-weight:700;border-radius:12px;padding:8px 16px}#lock:hover{background:#0b1c55}
+#lockt{font-weight:700;color:#8ba4ff}
 #bye{background:#8ba4ff;color:#05113a;font-weight:700;border-radius:12px;padding:10px 18px}
 #peek{text-decoration:underline;font-size:16px}
 #nag{display:none;font:400 21px/1 var(--shout);color:var(--accent);margin-top:12px}
@@ -260,15 +271,16 @@ body[data-phase=sleep] #nag{display:block}
 <body>
 <div id="app">
   <div id="grab"></div>
-  <div id="ctl"><button id="full">Make smaller</button><button id="front">Bring to front</button></div>
+  <div id="ctl"><button id="gdocb">Google Doc</button><button id="full">Make smaller</button><button id="front">Bring to front</button></div>
   <main id="board">
     <section id="cal">
       <div id="now"><div><div id="clock"></div><div id="date"></div></div>
-        <div id="tools"><button id="focus">Deep focus</button><button id="music">Study music</button><p id="fnote" role="status"></p></div></div>
+        <div id="tools"><button id="focus">Deep focus</button><button id="music">Study music</button><p id="fnote" role="status"></p><button id="more" hidden title="Add 10 minutes to this session">+10 minutes</button></div></div>
       <div id="nag">GO TO SLEEP DUMMY</div>
       <div id="mhead"><h2></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div>
       <div id="grid"></div>
       <div id="legend"><span><i class="ex"></i>Exercised</span><span><i class="sh"></i>Sheet filled</span><span><i class="ex sh"></i>Both</span></div>
+      <div id="miss" hidden>YOU CAN'T MISS 2 DAYS!</div>
       <div id="acts"><button id="open"></button><button id="ins">Insights</button></div>
     </section>
     <div class="col">
@@ -299,8 +311,19 @@ body[data-phase=sleep] #nag{display:block}
   <div id="fox" class="ask" role="dialog" aria-labelledby="foxt"><form><h2 id="foxt"></h2><blockquote id="foxq"></blockquote><p id="foxn"></p>
     <footer><button type="button" id="foxkeep">Keep Firefox open</button><button class="main" id="foxgo"></button></footer>
     <button type="button" class="link" id="foxno">Not now</button></form></div>
+  <div id="done" class="ask" role="dialog" aria-labelledby="donet"><form><h2 id="donet"></h2><p id="donen"></p>
+    <footer><button type="button" id="donemore"></button><button class="main" id="donego">Start my break</button></footer></form></div>
+  <div id="gdoc" class="ask" role="dialog" aria-labelledby="gdoct"><form class="scroll"><h2 id="gdoct">Send your days to Google Docs</h2>
+    <p>Every morning, the day before goes into your Google Doc under its date: the receipt, the to-dos you finished and your random thoughts.</p>
+    <ol><li>Open your Google Doc, then choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
+      <li>Delete what's in the editor, and paste this script in its place:<textarea id="gscript" readonly aria-label="Script to paste"></textarea><button type="button" class="small" id="gcopy">Copy script</button></li>
+      <li>Click <b>Deploy</b>, then <b>New deployment</b>. Choose the type <b>Web app</b>, and set <b>Who has access</b> to <b>Anyone</b>. Click <b>Deploy</b> and allow access. Google warns that the app isn't verified, because you wrote it: choose <b>Advanced</b>, then <b>Go to</b> your project.</li>
+      <li>Copy the <b>Web app URL</b> and paste it here:<input id="gurl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Web app URL"></li></ol>
+    <p id="gstat" role="status"></p>
+    <footer><button type="button" id="gclose">Close</button><button class="main" id="gsave">Connect</button></footer>
+    <button type="button" class="link" id="goff" hidden>Stop sending to Google Docs</button></form></div>
   <div id="sleep"><h1><span>GO TO</span><span>SLEEP</span><span>DUMMY</span></h1>
-    <footer><p id="left"></p><button id="peek">I need to write something down</button><button id="bye">Fine, going</button></footer></div>
+    <footer><p><span id="left"></span> <span id="lockt"></span></p><button id="lock">Lock distractions for 10 min</button><button id="peek">I need to write something down</button><button id="bye">Fine, going</button></footer></div>
   <div id="grip"></div>
 </div>
 <script>
@@ -312,6 +335,7 @@ const EX_MIN=15, EX_FROM=17.5, EX_TO=18;    // 15 minutes, between 5:30pm and 6p
 const LOOK_EVERY=3;                         // hours between "look at your board" reminders, counted from 7am
 const MUSIC="https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq";   // what the study music button opens
 const FREE_AFTER=2;                         // focus sessions to finish before you can stop without giving a reason
+const LOCK_MIN=10;                          // the bedtime lock (set it in daybook.py too)
 const PEEK_MIN=10;                          // how long "I need to write something down" hides the sleep screen
 const QUOTES=[
 ["While we are postponing, life speeds by.","Seneca"],
@@ -380,6 +404,7 @@ const SLOTS=[];for(let h=DAY_START;h<24+DAY_START;h++)SLOTS.push(h);
 /* ---------- days ---------- */
 const peekDay=k=>DB.days[k]||{};
 const edit=(k,fn)=>{fn(DB.days[k]||(DB.days[k]={}));save('days')};
+const mins=m=>m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):m+' min';
 const hoursOf=d=>Object.values(d.hours||{}).filter(t=>t.trim()).length;
 const avoided=d=>(d.avoided||[]).some(a=>a.what.trim()&&a.felt.trim());
 const didEx=d=>!!(d.goals&&d.goals.exercise);
@@ -404,6 +429,9 @@ function drawCal(){
     grid.append(b)}
   let run=0;const c=fromKey(T);if(!(didEx(peekDay(T))&&didSheet(peekDay(T))))c.setDate(c.getDate()-1);
   while(didEx(peekDay(key(c)))&&didSheet(peekDay(key(c)))){run++;c.setDate(c.getDate()-1)}
+  const full=k=>didEx(peekDay(k))&&didSheet(peekDay(k)),yd=fromKey(T);yd.setDate(yd.getDate()-1);
+  const first=Object.keys(DB.days).filter(x=>hasData(DB.days[x])).sort()[0];
+  $('miss').hidden=!(first&&first<=key(yd)&&!full(key(yd))&&!full(T));   // yesterday wasn't a full circle
   $('open').replaceChildren(didSheet(peekDay(T))?"Open receipt":"Fill in receipt",el('span',{},run?run+'-day streak':''));
 }
 const setTick=(b,v)=>b.setAttribute('aria-checked',!!v);
@@ -425,7 +453,7 @@ function drawGoals(){
     return li}));
   drawTimer()}
 $('gadd').onkeydown=e=>{const v=e.target.value.trim();if(e.key==='Enter'&&v){S.goals.push({id:'g'+Date.now(),text:v});e.target.value='';save('settings');drawGoals();$('glist').scrollTop=1e5}};
-function toggleTimer(){S.timer=S.timer?0:+now();S.timerDay=T;save('settings');drawTimer()}
+function toggleTimer(){S.timer=S.timer?0:+now();S.timerDay=T;save('settings');drawTimer();loop()}
 function drawTimer(){
   if(S.timer&&S.timerDay!==T){S.timer=0;save('settings')}
   if(S.timer&&now()-S.timer>=EX_MIN*6e4){S.timer=0;save('settings');setGoal(T,'exercise',true);
@@ -491,7 +519,7 @@ function openSheet(k){
     el('div',{id:'status'},el('h2',{},'To fill in this day on the calendar'),st));
   const rec=el('dl',{id:'rec'});const add=(t,v)=>rec.append(el('dt',{},t),el('dd',{},v));
   add('Check-in','Phone '+(d.phone?'away':'not away')+', notebook '+(d.book?'nearby':'not nearby'));
-  const fo=d.focus||{};if(fo.done||fo.quits)add('Deep focus',[(fo.done||0)+(fo.done===1?' session':' sessions'),...(fo.quits||[]).map(r=>'Stopped early: '+r)].join('\n'));
+  const fo=d.focus||{};if(fo.done||fo.mins||fo.quits||fo.locks)add('Deep focus',[(fo.done||0)+(fo.done===1?' session':' sessions')+(fo.mins?', '+mins(fo.mins)+' focused':''),...(fo.extended?['Extended '+fo.extended+(fo.extended===1?' time':' times')]:[]),...(fo.locks?['Bedtime lock']:[]),...(fo.quits||[]).map(r=>'Stopped early: '+r)].join('\n'));
   if(d.working)add('Working on',d.working);
   const gs=S.goals.filter(g=>d.goals&&d.goals[g.id]&&g.id!=='exercise').map(g=>g.text);if(gs.length)add('Goals done',gs.join('\n'));
   const td=(d.todo||[]).filter(t=>t.text.trim());if(td.length)add('To do',td.map(t=>(t.done?'✓ ':'– ')+t.text).join('\n'));
@@ -515,10 +543,10 @@ function span(last){const f=Object.keys(DB.days).filter(k=>k<=T&&hasData(DB.days
 function toCSV(){
   const cell=v=>{v=String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},yn=v=>v?1:0;
   const goals=S.goals.filter(g=>g.id!=='exercise');
-  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','notebook_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts','focus_sessions','stopped_focus_because',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
+  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','notebook_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts','focus_sessions','focus_minutes','focus_extended','bedtime_locks','stopped_focus_because',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
   for(const k of span(T)){const d=peekDay(k),td=(d.todo||[]).filter(t=>t.text.trim()),av=(d.avoided||[]).filter(a=>a.what.trim()||a.felt.trim());
     rows.push([k,fromKey(k).toLocaleDateString('en-GB',{weekday:'long'}),yn(didEx(d)),yn(didSheet(d)),yn(didEx(d)&&didSheet(d)),hoursOf(d),yn(d.phone),yn(d.book),d.working||'',td.filter(t=>t.done).length,td.length,
-      av.map(a=>a.what.trim()).join('; '),av.map(a=>a.felt.trim()).join('; '),d.thoughts||'',(d.focus||{}).done||0,((d.focus||{}).quits||[]).join('; '),...goals.map(g=>yn(d.goals&&d.goals[g.id])),...SLOTS.map(h=>(d.hours||{})[h]||'')])}
+      av.map(a=>a.what.trim()).join('; '),av.map(a=>a.felt.trim()).join('; '),d.thoughts||'',(d.focus||{}).done||0,(d.focus||{}).mins||0,(d.focus||{}).extended||0,(d.focus||{}).locks||0,((d.focus||{}).quits||[]).join('; '),...goals.map(g=>yn(d.goals&&d.goals[g.id])),...SLOTS.map(h=>(d.hours||{})[h]||'')])}
   return rows.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n'}
 function exportCSV(){const name='daybook-'+T+'.csv',csv='\ufeff'+toCSV();
   if(host)post({type:'export',name,text:csv});
@@ -548,6 +576,7 @@ function drawInsights(){
   compare(['Phone away','Phone not away'],d=>d.phone,hrs,' hours logged a day');
   compare(['Phone away','Phone not away'],d=>d.phone,exr,' of days with exercise');
   compare(['Notebook nearby','No notebook'],d=>d.book,hrs,' hours logged a day');
+  compare(['Days with deep focus','Days without'],d=>((d.focus||{}).done||0)>0,hrs,' hours logged a day');
   const rate=l=>{const t=l.flatMap(d=>(d.todo||[]).filter(x=>x.text.trim()));return t.length?Math.round(t.filter(x=>x.done).length/t.length*100)+'%':'0%'};
   if(ds.some(d=>(d.todo||[]).some(t=>t.text.trim())))compare(['Exercise days','Other days'],didEx,rate,' of to-dos finished');
   const hrsCard=card('Which hours you write down',el('div',{id:'hoursc'},...SLOTS.map((h,i)=>el('div',{title:hourName(h)+': logged on '+hr[i]+' of '+n+' days'},el('i',{style:'height:'+hr[i]/hi*96+'px'}),el('span',{},(h%12||12)+(h%24<12?'a':'p'))))));hrsCard.classList.add('wide');
@@ -556,7 +585,16 @@ function drawInsights(){
     card('What you avoid most',...list(topOf(av.map(a=>a.what),6),'Nothing written yet.')),
     card('Where your hours go',...list(topOf(ds.flatMap(d=>Object.values(d.hours||{})),6),'No hours logged yet.')),
     hrsCard,card('Exercise by weekday',...bars(wd,null,1)),
+    focusCard(ds,n),
     Object.assign(card('What goes together',...(cmp.length?[...cmp,muted('These are patterns, not proof that one causes the other.')]:[muted('This needs at least 5 days with and 5 days without something, like having your phone away.')])),{style:'grid-column:1/-1'})))}
+function focusCard(ds,n){
+  const fs=ds.map(d=>d.focus||{}),sum=f=>fs.reduce((a,o)=>a+(o[f]||0),0),days=fs.filter(o=>o.done).length,quits=fs.flatMap(o=>o.quits||[]);
+  const c=el('section',{class:'card',style:'grid-column:1/-1'},el('h2',{},'Deep focus'));
+  if(!sum('done')&&!sum('mins')&&!sum('locks')){c.append(el('p',{class:'muted'},'No focus sessions yet. Start one with the Deep focus button.'));return c}
+  c.append(el('div',{id:'fstats'},...[[sum('done'),'sessions finished'],[mins(sum('mins')),'focused'],[days+' of '+n,'days with a session'],
+    [sum('extended'),'times you added 10 minutes'],[quits.length,'times you stopped early'],[sum('locks'),'bedtime locks']].map(([b,t])=>el('div',{},el('b',{},String(b)),el('span',{},t)))));
+  if(quits.length)c.append(el('h2',{style:'font-size:15px;margin-top:4px'},'Why you stopped early'),...bars(topOf(quits,5),v=>v+(v===1?' time':' times')));
+  return c}
 function openInsights(){flush();drawInsights();$('insights').classList.add('show');$('board').inert=true;$('insclose').focus()}
 function closeInsights(){$('insights').classList.remove('show');$('board').inert=false;$('ins').focus()}
 $('ins').onclick=openInsights;
@@ -565,40 +603,113 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.cont
 /* ---------- study music and deep focus. The timer and the blocking live in daybook.py ---------- */
 $('music').onclick=()=>{if(host)post({type:'music',url:MUSIC});else open(MUSIC,'_blank','noopener')};
 let F={phase:'off',left:0,sessions:0},lastTap=-1e9;
+const clockOf=ms=>{const d=new Date(ms);return(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')};
+window.focusLog=x=>edit(T,d=>{const o=d.focus||(d.focus={});for(const[k,f]of[['mins','mins'],['done','done'],['extended','extended'],['lock','locks']])if(x[k])o[f]=(o[f]||0)+(x[k]===true?1:x[k])});
 window.setFocus=f=>{
-  if(f.sessions>F.sessions)edit(T,d=>{const o=d.focus||(d.focus={});o.done=(o.done||0)+1});
   F=f;const b=$('focus'),live=f.phase==='focus'||f.phase==='break',t=Math.floor(f.left/60)+':'+String(f.left%60).padStart(2,'0');
-  b.textContent={starting:'Starting...',focus:'Focus '+t,break:'Break '+t,ending:'Ending...',stale:'Unblock sites',cleaning:'Unblocking...'}[f.phase]||'Deep focus';
-  b.classList.toggle('on',f.phase==='focus');b.classList.toggle('brk',f.phase==='break');
-  $('fnote').textContent=f.note||(live?'Double-click to end':'');
+  b.textContent={starting:'Starting...',focus:'Focus '+t,break:'Break '+t,lock:'Locked '+t,held:'Locked',ending:'Ending...',stale:'Unblock sites',cleaning:'Unblocking...'}[f.phase]||'Deep focus';
+  b.classList.toggle('on',f.phase==='focus'||f.phase==='lock'||f.phase==='held');b.classList.toggle('brk',f.phase==='break');
+  const locked=f.phase==='lock'||f.phase==='held';
+  $('fnote').textContent=f.note||(live?'Double-click to end':locked?"Bedtime lock. It can't be stopped":'');
+  $('more').hidden=f.phase!=='focus';
+  $('lock').hidden=f.phase!=='off';
+  $('lockt').textContent=f.phase==='lock'?'Distractions locked for '+Math.ceil(f.left/60)+' more min.':f.phase==='held'?'Distractions locked until '+clockOf(f.until*1000)+'.':'';
   if(!live&&$('why').classList.contains('show'))closeWhy();
-  if(f.phase!==foxPhase&&$('fox').classList.contains('show'))closeFox()};
+  if(f.phase!==foxPhase&&$('fox').classList.contains('show')&&foxMode==='again')closeFox();
+  if(f.phase!=='break'&&$('done').classList.contains('show'))closeAsk('done')};
+$('more').onclick=()=>post({type:'focus-extend'});
+$('lock').onclick=()=>post({type:'lock-ask'});
 $('focus').onclick=()=>{const t=performance.now(),twice=t-lastTap<600;lastTap=t;
   if(F.phase==='off'||F.phase==='stale'){lastTap=-1e9;post({type:'focus-start'})}
   else if(twice&&(F.phase==='focus'||F.phase==='break')){lastTap=-1e9;
     if(F.sessions>=FREE_AFTER)post({type:'focus-end'});else askWhy()}};
+let askBack=false;const askTimers={};
+function openAsk(id,x){for(const o of['fox','done','why','gdoc'])if(o!==id&&$(o).classList.contains('show'))closeAsk(o,true);
+  if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();
+  if(x&&x.back)askBack=true;clearTimeout(askTimers[id]);if(x&&x.auto)askTimers[id]=setTimeout(()=>closeAsk(id),120000);   // never leaves the board locked
+  $(id).classList.add('show');$('board').inert=true;$('sleep').inert=true}
+function closeAsk(id,swap){clearTimeout(askTimers[id]);$(id).classList.remove('show');if(swap)return;
+  $('board').inert=false;$('sleep').inert=false;if(askBack){askBack=false;post({type:'front',value:false})}}
 function askWhy(){$('whyn').textContent='You have finished '+F.sessions+' of '+FREE_AFTER+' sessions. Write down why you want to stop.';
-  $('reason').value='';$('quit').disabled=true;$('why').classList.add('show');$('board').inert=true;$('reason').focus()}
-function closeWhy(){$('why').classList.remove('show');$('board').inert=false;$('focus').focus()}
+  $('reason').value='';$('quit').disabled=true;openAsk('why');$('reason').focus()}
+function closeWhy(){closeAsk('why');$('focus').focus()}
 $('reason').oninput=()=>$('quit').disabled=!$('reason').value.trim();
 $('stay').onclick=closeWhy;
 $('why').querySelector('form').onsubmit=e=>{e.preventDefault();const r=$('reason').value.trim();if(!r)return;
   edit(T,d=>{const o=d.focus||(d.focus={});(o.quits||(o.quits=[])).push(r)});flush();post({type:'focus-end'});closeWhy()};
-/* Daybook asks this when Firefox is open: at the start (again=false), and after each break */
-let foxPhase='',foxAgain=false;
-window.askFox=f=>{foxPhase=F.phase;foxAgain=f.again;if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();if($('why').classList.contains('show'))closeWhy();
-  const[t,by]=FOCUS_QUOTES[Math.floor(Math.random()*FOCUS_QUOTES.length)];
-  $('foxt').textContent=f.again?'Break over. Clear the distractions?':'Ready to lock in?';
-  $('foxq').replaceChildren('“'+t+'”',el('span',{},by));
-  $('foxn').replaceChildren(...(f.keeps?['This closes Firefox and opens it again with the same tabs. The distracting ones won\'t load. ',el('b',{},'Private windows, downloads and half-written forms will be lost.')]
-    :[el('b',{},'Your tabs would not come back'),', because this Firefox is set to forget its history when it closes. Close the distracting tabs yourself instead.']));
-  $('foxgo').textContent=f.again?'Restart Firefox':'Restart and focus';$('foxgo').hidden=!f.keeps;$('foxno').hidden=f.again;
-  $('foxkeep').textContent=f.again?'Keep Firefox open':'Just start focus';
-  $('fox').classList.add('show');$('board').inert=true;$(f.keeps?'foxgo':'foxkeep').focus()};
-function closeFox(){$('fox').classList.remove('show');$('board').inert=false;$('focus').focus()}
+/* Daybook asks this: at the start and after each break if Firefox is open, and for the bedtime lock */
+let foxPhase='',foxMode='start';
+window.askFox=f=>{foxPhase=F.phase;foxMode=f.mode;
+  const[t,by]=FOCUS_QUOTES[Math.floor(Math.random()*FOCUS_QUOTES.length)],lock=f.mode==='lock';
+  $('foxt').textContent={start:'Ready to lock in?',again:'Break over. Clear the distractions?',lock:'Lock distractions for '+LOCK_MIN+' minutes?'}[f.mode];
+  $('foxq').replaceChildren('\u201c'+t+'\u201d',el('span',{},by));
+  const ff=f.keeps?['This closes Firefox and opens it again with the same tabs. The distracting ones won\'t load. ',el('b',{},'Private windows, downloads and half-written forms will be lost.')]
+    :f.open?[el('b',{},'Your tabs would not come back'),', because this Firefox is set to forget its history when it closes. Close the distracting tabs yourself instead.']:[];
+  $('foxn').replaceChildren(...(lock?[el('b',{},"Once it starts, it can't be stopped. "),'Distracting sites stay blocked for '+LOCK_MIN+' minutes. ']:[]),...ff);
+  $('foxgo').textContent={start:'Restart and focus',again:'Restart Firefox',lock:'Restart Firefox and lock'}[f.mode];$('foxgo').hidden=!f.keeps;
+  $('foxkeep').textContent={start:'Just start focus',again:'Keep Firefox open',lock:f.open?'Just lock':'Lock now'}[f.mode];
+  if(lock&&!f.keeps)$('foxkeep').classList.add('main');else $('foxkeep').classList.remove('main');
+  $('foxno').hidden=f.mode==='again';
+  openAsk('fox',f);$(f.keeps?'foxgo':'foxkeep').focus()};
+function closeFox(){closeAsk('fox');if(!$('sleep').classList.contains('show'))$('focus').focus()}
 $('foxno').onclick=closeFox;
-$('foxkeep').onclick=()=>{closeFox();if(!foxAgain)post({type:'focus-start',close:false})};
-$('fox').querySelector('form').onsubmit=e=>{e.preventDefault();closeFox();post(foxAgain?{type:'fox-restart'}:{type:'focus-start',close:true})};
+$('foxkeep').onclick=()=>{closeFox();if(foxMode!=='again')post({type:'focus-start',close:false,mode:foxMode==='lock'?'lock':'pomodoro'})};
+$('fox').querySelector('form').onsubmit=e=>{e.preventDefault();closeFox();post(foxMode==='again'?{type:'fox-restart'}:{type:'focus-start',close:true,mode:foxMode==='lock'?'lock':'pomodoro'})};
+/* when a focus session ends */
+window.sessionDone=x=>{$('donet').textContent=x.bonus?'Ten more minutes, done':'Session '+x.sessions+' done';
+  $('donen').textContent='Take '+x.brk+' minutes. Your sites are open again. Want to keep going instead?';
+  $('donemore').textContent=x.extra+' more minutes';openAsk('done',x);$('donego').focus()};
+$('donemore').onclick=()=>{closeAsk('done');post({type:'focus-extend'})};
+$('done').querySelector('form').onsubmit=e=>{e.preventDefault();closeAsk('done')};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('done').classList.contains('show'))closeAsk('done')});
+/* a ring, if the computer has no sound player */
+window.beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;
+  g.gain.setValueAtTime(.0001,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,a.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+.3);
+  o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.32)});setTimeout(()=>a.close(),1500)}catch(e){}};
+
+/* ---------- Google Doc: finished days go to a script in the person's own doc ---------- */
+if(!S.docKey){S.docKey=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');save('settings')}
+const SCRIPT=`// Daybook adds your finished days to this document. Keep this key private.
+const KEY = '${S.docKey}';
+function doPost(e) {
+  const m = JSON.parse(e.postData.contents);
+  if (m.key !== KEY) return ContentService.createTextOutput('wrong key');
+  if (!m.test) {
+    const body = DocumentApp.getActiveDocument().getBody();
+    body.appendParagraph(m.date).setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    m.sections.forEach(function (s) {
+      body.appendParagraph(s.title).setHeading(DocumentApp.ParagraphHeading.HEADING3);
+      s.lines.forEach(function (line) { body.appendParagraph(line).setHeading(DocumentApp.ParagraphHeading.NORMAL); });
+    });
+  }
+  return ContentService.createTextOutput('ok');
+}`;
+function docPayload(k){const d=peekDay(k),sec=[];
+  const hrs=SLOTS.filter(h=>((d.hours||{})[h]||'').trim()).map(h=>hourName(h)+'   '+d.hours[h].trim());if(hrs.length)sec.push({title:'Receipt',lines:hrs});
+  const av=(d.avoided||[]).filter(a=>a.what.trim()).map(a=>'I avoided '+a.what.trim()+(a.felt.trim()?', because I felt '+a.felt.trim():''));if(av.length)sec.push({title:'What I avoided',lines:av});
+  const td=(d.todo||[]).filter(t=>t.done&&t.text.trim()).map(t=>'\u2713 '+t.text.trim());if(td.length)sec.push({title:'To-dos done',lines:td});
+  const th=(d.thoughts||'').split('\n').filter(l=>l.trim());if(th.length)sec.push({title:'Random thoughts',lines:th});
+  return sec.length?{key:S.docKey,date:fromKey(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),sections:sec}:null}
+let docBusy=false;
+function sendDocs(){if(!host||!S.docUrl||docBusy)return;S.docSent=S.docSent||{};
+  const items=Object.keys(DB.days).filter(k=>k>=S.docFrom&&k<T&&!S.docSent[k]).sort().map(k=>({day:k,payload:docPayload(k)})).filter(x=>x.payload);
+  if(!items.length)return;docBusy=true;flush();post({type:'doc-send',url:S.docUrl,items})}
+window.docSent=x=>{if(x.ok){S.docSent[x.day]=1;S.docError=''}else S.docError=x.why;save('settings');drawDoc()};
+window.docDone=()=>{docBusy=false};
+function drawDoc(){const st=$('gstat');$('goff').hidden=!S.docUrl;$('gsave').textContent=S.docUrl?'Save':'Connect';
+  st.className=S.docUrl&&!S.docError?'ok':'';
+  st.textContent=S.docError?"Last try didn't work: "+S.docError+'.':S.docUrl?'Connected. Each finished day is added the next morning.':''}
+$('gdocb').onclick=()=>{$('gscript').value=SCRIPT;$('gurl').value=S.docUrl||'';drawDoc();openAsk('gdoc');$('gurl').focus()};
+$('gcopy').onclick=()=>{const t=$('gscript');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(SCRIPT).then(()=>{$('gcopy').textContent='Copied'});else $('gcopy').textContent=ok?'Copied':'Select it and press Ctrl+C'};
+$('gclose').onclick=()=>closeAsk('gdoc');
+$('goff').onclick=()=>{S.docUrl='';S.docError='';save('settings');$('gurl').value='';drawDoc()};
+$('gdoc').querySelector('form').onsubmit=e=>{e.preventDefault();const u=$('gurl').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('gstat').className='';$('gstat').textContent='Paste the Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.';return}
+  $('gstat').className='';$('gstat').textContent='Checking...';$('gsave').disabled=true;post({type:'doc-test',url:u,key:S.docKey})};
+window.docTest=x=>{$('gsave').disabled=false;if(x.ok){S.docUrl=x.url;S.docFrom=S.docFrom||T;S.docError='';save('settings');drawDoc();sendDocs()}
+  else{$('gstat').className='';$('gstat').textContent="Couldn't connect: "+x.why+'.'}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('gdoc').classList.contains('show'))closeAsk('gdoc')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fox').classList.contains('show'))closeFox()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('why').classList.contains('show'))closeWhy()});
 
@@ -616,8 +727,8 @@ window.setFull=v=>{full=v;document.body.classList.toggle('full',v);$('full').tex
 $('full').onclick=()=>post({type:'full',value:!full});
 $('grab').onmousedown=e=>{if(e.button===0)post({type:'move'})};
 $('grip').onmousedown=e=>{if(e.button===0)post({type:'resize'})};
-if(!host)$('focus').hidden=true,$('ctl').hidden=true,$('grip').hidden=true;
-$('peek').onclick=()=>{peekUntil=+now()+PEEK_MIN*6e4;tick()};
+if(!host)$('focus').hidden=true,$('gdocb').hidden=true,$('lock').hidden=true,$('ctl').hidden=true,$('grip').hidden=true;
+$('peek').onclick=()=>{peekUntil=+now()+PEEK_MIN*6e4;loop()};
 $('bye').onclick=()=>post({type:'front',value:false});
 
 /* size the sleep message from the panel itself, so it fits at any zoom */
@@ -629,14 +740,14 @@ function drawAll(){drawCal();drawCheck();drawGoals();drawTodo();$('thoughts').va
 let lastMin='';
 function tick(){
   const d=now(),p=phase(),k=key(today());
-  if(k!==T){flush();if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();T=k;view=today();view.setDate(1);drawAll()}
+  if(k!==T){flush();if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();T=k;view=today();view.setDate(1);drawAll();sendDocs()}
   if(document.body.dataset.phase!==p)document.body.dataset.phase=p;
   const asleep=p==='sleep'&&+d>=peekUntil;$('sleep').classList.toggle('show',asleep);
   const m=d.getHours()+':'+d.getMinutes();
   if(m!==lastMin){lastMin=m;
     $('clock').replaceChildren((d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0'),el('small',{},d.getHours()<12?'am':'pm'));
     $('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-    if(d.getHours()!==qh){qh=d.getHours();qi=(qi+1)%QUOTES.length;drawQuote()}
+    if(d.getHours()!==qh){qh=d.getHours();qi=(qi+1)%QUOTES.length;drawQuote();sendDocs()}
     if(p==='sleep'){const mins=DAY_START*60-d.getHours()*60-d.getMinutes();$('left').textContent="It's "+(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' am. The day starts in '+(mins>=60?Math.floor(mins/60)+'h ':'')+mins%60+'m.'}
     // nudges, once a day each
     const h=d.getHours()+d.getMinutes()/60;
@@ -648,7 +759,9 @@ function tick(){
     if(h>=EX_FROM&&h<EX_TO&&S.nudged!==T&&!didEx(peekDay(T))){S.nudged=T;save('settings');post({type:'notify',title:'15 minutes of exercise',body:'It is 5:30. Start the timer on your calendar.'})}
   }
   drawTimer()}
-drawQuote();drawVision();drawAll();tick();setInterval(tick,1000);
+/* once a second only while the exercise timer runs; otherwise once a minute, to save battery */
+let loopT=0;function loop(){tick();clearTimeout(loopT);loopT=setTimeout(loop,S.timer||(peekUntil&&+now()<peekUntil+60000)?1000:60050-(+now())%60000)}
+drawQuote();drawVision();drawAll();loop();setTimeout(sendDocs,15000);
 </script>
 </body>
 </html>

@@ -67,6 +67,8 @@ The **Deep focus** button starts a pomodoro timer: 50 minutes with distracting w
 
 - **To start:** click it and enter your password in the box Ubuntu shows. You are asked once per session. Daybook never sees the password.
 - **If Firefox is open:** Daybook offers to close it and open it again with the same tabs, so distracting pages that were already open stop working. It never does this without asking. Private windows, downloads and half-written forms are lost, so finish those first.
+- **When time is up:** it rings, and a pop-up comes to the front of your screen. At the end of a session you can start your break or keep going for **10 more minutes**. During a session, **+10 minutes** under the button adds 10 minutes too.
+- **If you ignore a pop-up:** it closes by itself after 2 minutes, so the board never stays locked.
 - **To stop:** double-click it. Before you have finished 2 sessions, you have to write down why. The reason is kept with that day.
 - **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok, YouTube, Netflix, Prime Video, JioHotstar, SonyLIV and more are there to begin with.
 
@@ -80,7 +82,27 @@ Good to know:
 - A VPN or proxy can get around the block.
 - If a site still opens in Firefox, set **Settings > Privacy & Security > DNS over HTTPS** to Off, then clear the DNS cache at `about:networking#dns`.
 
-Quitting Daybook or shutting down also unblocks the sites. If the power goes out during a session, the button says **Unblock sites** the next time Daybook opens.
+Quitting Daybook or shutting down also unblocks the sites, except during the bedtime lock.
+
+### Bedtime lock
+
+After 1 am, the sleep screen has a **Lock distractions for 10 min** button. It shows the same pop-up and quote as deep focus, then blocks the same sites for 10 minutes. There is no way to stop it early: double-clicking does nothing, and quitting Daybook doesn't end it. Shutting down the computer does.
+
+### You can't miss 2 days
+
+If yesterday's circle isn't full, **YOU CAN'T MISS 2 DAYS!** shows under the calendar. It goes away once today's circle is full.
+
+### Google Doc
+
+Daybook can add each finished day to your own Google Doc, under the date: the receipt, what you avoided, the to-dos you finished and your random thoughts. A day is sent the morning after, or the next time Daybook is open and online.
+
+1. Click **Google Doc** at the top right of the board.
+2. Open your doc, then choose **Extensions > Apps Script**.
+3. Paste the script that Daybook shows. It contains a private key, so only your Daybook can write to the doc.
+4. Click **Deploy > New deployment**, choose **Web app**, and set **Who has access** to **Anyone**. Allow access when Google asks. It warns that the app isn't verified because you wrote it: choose **Advanced**, then **Go to** your project.
+5. Paste the **Web app URL** into Daybook and click **Connect**.
+
+Days from before you connected are not sent. To stop, click **Google Doc**, then **Stop sending to Google Docs**. If the power goes out during a session, the button says **Unblock sites** the next time Daybook opens.
 
 ### How a day gets coloured in
 
@@ -90,7 +112,7 @@ Quitting Daybook or shutting down also unblocks the sites. If the power goes out
 
 ### Insights
 
-The Insights page shows what you avoid most, how you felt, where your hours go, and what tends to go together. "Export CSV" saves every day to your Downloads folder, one row per day.
+The Insights page shows what you avoid most, how you felt, where your hours go, and what tends to go together. The **Deep focus** card counts your sessions, minutes focused, extra 10 minutes, bedtime locks, and why you stopped early. "Export CSV" saves every day to your Downloads folder, one row per day.
 
 ![The Insights page](insights.png)
 
@@ -105,13 +127,13 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
 
-The board checks the clock every second. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server, and your entries are never sent anywhere.
+The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. Your entries only leave your computer if you connect a Google Doc.
 
 Your entries are saved as plain JSON files in `~/.local/share/daybook/data`. Copy that folder to back them up.
 
 ### Change it
 
-The times, the hours needed for a full sheet, and the quotes are at the top of the script in `src/ui.html`. The focus and break lengths are at the top of `src/daybook.py`. After editing, run:
+The times, the hours needed for a full sheet, and the quotes are at the top of the script in `src/ui.html`. The focus, break, extra-time and bedtime-lock lengths are at the top of `src/daybook.py`. After editing, run:
 
 ```
 python3 build.py
