@@ -82,6 +82,7 @@ The [**full README**](docs/FULL-README.md) covers everything: how each part work
 
 ## more things to add 
 - calisthenics / physio plan with a checklist (as the phsyotherapist mentioned)
-- seperate goal setting for physio and working out // changing the halves to thirds. 
+- seperate goal setting for physio and working out // changing the halves to thirds.
+- add more study music!
 
 Inspired by [The Art of Being DISGUSTINGLY Locked In](https://www.youtube.com/watch?v=2Ps4v7b1lt0) by The Angry Explainer, made by claude. 💛
