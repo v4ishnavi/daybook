@@ -462,8 +462,14 @@ function drawTimer(){
   if(S.timer){const s=Math.ceil((EX_MIN*6e4-(now()-S.timer))/1000);b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');b.title='Stop the timer'}
   else{b.textContent='Start '+EX_MIN+' min';b.title=''}}
 
+function carryOver(){   // once a day: unfinished to-dos from the last day that had a list move into today
+  if(peekDay(T).carried)return;
+  const last=Object.keys(DB.days).filter(x=>x<T&&(DB.days[x].todo||[]).length).sort().pop();if(!last)return;
+  const have=new Set((peekDay(T).todo||[]).map(x=>x.text.trim()));
+  const left=DB.days[last].todo.filter(x=>!x.done&&x.text.trim()&&!have.has(x.text.trim()));if(!left.length)return;
+  edit(T,d=>{d.todo=left.map(x=>({text:x.text,done:false})).concat(d.todo||[]);d.carried=true})}
 function drawTodo(focus){
-  const list=(peekDay(T).todo||[]);const box=$('tlist');box.textContent='';const k=T;
+  carryOver();const list=(peekDay(T).todo||[]);const box=$('tlist');box.textContent='';const k=T;
   const row=(it,i)=>{
     const c=el('button',{class:'box',role:'checkbox','aria-label':'Done',onclick:()=>{if(it){edit(k,d=>d.todo[i].done=!d.todo[i].done);drawTodo()}}});setTick(c,it&&it.done);
     const inp=el('input',{value:it?it.text:'',placeholder:it?'':'Add a task or a note',autocomplete:'off','aria-label':'To do',
@@ -477,11 +483,8 @@ function drawTodo(focus){
     return el('div',{class:'t'+(it?it.done?' done':'':' new')},c,inp,x)};
   list.forEach((it,i)=>box.append(row(it,i)));box.append(row(null,list.length));
   if(focus!=null){const t=box.querySelectorAll('input')[focus];if(t)t.focus()}
-  // offer to bring over what was left from the last day that had a list
-  const last=Object.keys(DB.days).filter(x=>x<T&&(DB.days[x].todo||[]).length).sort().pop();
-  const left=last&&!peekDay(T).carried?DB.days[last].todo.filter(x=>!x.done&&x.text.trim()):[];
-  $('carry').hidden=!left.length;$('carry').textContent='Bring over '+left.length+' unfinished';
-  $('carry').onclick=()=>{edit(T,d=>{d.todo=(d.todo||[]).concat(left.map(x=>({text:x.text,done:false})));d.carried=true});drawTodo()}}
+  $('carry').hidden=true}
+
 $('thoughts').oninput=e=>edit(T,d=>d.thoughts=e.target.value);
 
 /* ---------- vision board ---------- */

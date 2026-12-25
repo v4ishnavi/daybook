@@ -45,6 +45,8 @@ That's it. It may ask for your password once, to install the parts of Ubuntu it 
 | Tick it off | Click its box |
 | Delete it | Point at the task and click the **×** on its right. Clearing the text works too |
 
+At 7 am, anything you didn't finish moves to the new day's list by itself. Finished to-dos stay with the day you did them.
+
 **During the day:** click today on the calendar and fill in the receipt, hour by hour. It has all 24 hours, from 7 am to 6 am the next morning. A reminder comes every 3 hours, and clicking it opens the board.
 
 ![The daily receipt](receipt.png)
