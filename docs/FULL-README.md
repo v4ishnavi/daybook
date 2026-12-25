@@ -102,6 +102,10 @@ Daybook can add each finished day to your own Google Doc, under the date: the re
 4. Click **Deploy > New deployment**, choose **Web app**, and set **Who has access** to **Anyone**. Allow access when Google asks. It warns that the app isn't verified because you wrote it: choose **Advanced**, then **Go to** your project.
 5. Paste the **Web app URL** into Daybook and click **Connect**.
 
+If you fill in or change a day after it was sent, Daybook sends it again a few seconds after you close its receipt, and the old entry in the doc is replaced.
+
+If you set this up before 25 December, update the script once so it can replace entries: click **Google Doc**, copy the script again and paste it over the old one. Then choose **Deploy > Manage deployments**, click the pencil, set **Version** to **New version** and click **Deploy**. The link stays the same. Back in Daybook, click **Save** in the Google Doc window.
+
 Days from before you connected are not sent. To stop, click **Google Doc**, then **Stop sending to Google Docs**. If the power goes out during a session, the button says **Unblock sites** the next time Daybook opens.
 
 ### How a day gets coloured in

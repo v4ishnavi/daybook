@@ -529,7 +529,7 @@ function openSheet(k){
   if(!isNow){const b=el('button',{class:'link',onclick:()=>{setGoal(k,'exercise',!didEx(peekDay(k)));lab();status()}});const lab=()=>b.textContent=didEx(peekDay(k))?"I didn't exercise this day":'I did exercise this day';lab();$('status').append(b)}
   count();$('sheet').classList.add('show');$('board').inert=true;
   const f=$('h'+cur)||$('h'+SLOTS[0]);f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}
-function closeSheet(){openKey=null;flush();$('sheet').classList.remove('show');$('board').inert=false;drawCal()}
+function closeSheet(){const past=openKey&&openKey<T;openKey=null;flush();$('sheet').classList.remove('show');$('board').inert=false;drawCal();if(past)setTimeout(sendDocs,3000)}   // a past day was edited: update the doc
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openKey)closeSheet()});
 $('open').onclick=()=>openSheet(T);
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
@@ -669,20 +669,39 @@ window.beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a
 
 /* ---------- Google Doc: finished days go to a script in the person's own doc ---------- */
 if(!S.docKey){S.docKey=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');save('settings')}
-const SCRIPT=`// Daybook adds your finished days to this document. Keep this key private.
+const SCRIPT=`// Daybook adds your finished days to this document, and updates a day when you change it.
+// Keep this key private.
 const KEY = '${S.docKey}';
 function doPost(e) {
   const m = JSON.parse(e.postData.contents);
   if (m.key !== KEY) return ContentService.createTextOutput('wrong key');
   if (!m.test) {
-    const body = DocumentApp.getActiveDocument().getBody();
-    body.appendParagraph(m.date).setHeading(DocumentApp.ParagraphHeading.HEADING1);
-    m.sections.forEach(function (s) {
-      body.appendParagraph(s.title).setHeading(DocumentApp.ParagraphHeading.HEADING3);
-      s.lines.forEach(function (line) { body.appendParagraph(line).setHeading(DocumentApp.ParagraphHeading.NORMAL); });
+    const lock = LockService.getDocumentLock();
+    lock.waitLock(20000);
+    const body = DocumentApp.getActiveDocument().getBody(), H1 = DocumentApp.ParagraphHeading.HEADING1;
+    const isDate = c => c.getType() === DocumentApp.ElementType.PARAGRAPH && c.asParagraph().getHeading() === H1;
+    let at = -1, end = body.getNumChildren();
+    for (let n = 0; n < body.getNumChildren(); n++) {   // find this day's old entry, if there is one
+      if (!isDate(body.getChild(n))) continue;
+      if (at >= 0) { end = n; break; }
+      if (body.getChild(n).asParagraph().getText() === m.date) at = n;
+    }
+    if (at >= 0 && end === body.getNumChildren()) body.appendParagraph('');   // a doc can't lose its last line
+    let i = at >= 0 ? at : body.getNumChildren();
+    const add = (text, heading) => {
+      const p = i < body.getNumChildren() ? body.insertParagraph(i, text) : body.appendParagraph(text);
+      p.setHeading(heading);
+      i++;
+    };
+    add(m.date, H1);
+    m.sections.forEach(s => {
+      add(s.title, DocumentApp.ParagraphHeading.HEADING3);
+      s.lines.forEach(line => add(line, DocumentApp.ParagraphHeading.NORMAL));
     });
+    if (at >= 0) for (let n = 0; n < end - at; n++) body.getChild(i).removeFromParent();   // the old entry
+    lock.releaseLock();
   }
-  return ContentService.createTextOutput('ok');
+  return ContentService.createTextOutput('ok 2');
 }`;
 function docPayload(k){const d=peekDay(k),sec=[];
   const hrs=SLOTS.filter(h=>((d.hours||{})[h]||'').trim()).map(h=>hourName(h)+'   '+d.hours[h].trim());if(hrs.length)sec.push({title:'Receipt',lines:hrs});
@@ -691,14 +710,20 @@ function docPayload(k){const d=peekDay(k),sec=[];
   const th=(d.thoughts||'').split('\n').filter(l=>l.trim());if(th.length)sec.push({title:'Random thoughts',lines:th});
   return sec.length?{key:S.docKey,date:fromKey(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),sections:sec}:null}
 let docBusy=false;
-function sendDocs(){if(!host||!S.docUrl||docBusy)return;S.docSent=S.docSent||{};
-  const items=Object.keys(DB.days).filter(k=>k>=S.docFrom&&k<T&&!S.docSent[k]).sort().map(k=>({day:k,payload:docPayload(k)})).filter(x=>x.payload);
+const hashOf=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return'h'+h.toString(36)};
+/* finished days that were never sent, and sent days that changed since (when the script can replace an entry) */
+function docQueue(){S.docSent=S.docSent||{};return Object.keys(DB.days).filter(k=>k>=S.docFrom&&k<T).sort().map(k=>{const payload=docPayload(k);return{day:k,payload,hash:payload&&hashOf(JSON.stringify(payload))}})
+  .filter(x=>x.payload&&S.docSent[x.day]!==x.hash)}
+function sendDocs(){if(!host||!S.docUrl||docBusy)return;
+  const items=docQueue().filter(x=>!S.docSent[x.day]||S.docVer>=2);drawDoc();
   if(!items.length)return;docBusy=true;flush();post({type:'doc-send',url:S.docUrl,items})}
-window.docSent=x=>{if(x.ok){S.docSent[x.day]=1;S.docError=''}else S.docError=x.why;save('settings');drawDoc()};
+window.docSent=x=>{if(x.ok){S.docSent[x.day]=x.hash||1;S.docVer=x.ver;S.docError=''}else S.docError=x.why;save('settings');drawDoc()};
 window.docDone=()=>{docBusy=false};
 function drawDoc(){const st=$('gstat');$('goff').hidden=!S.docUrl;$('gsave').textContent=S.docUrl?'Save':'Connect';
   st.className=S.docUrl&&!S.docError?'ok':'';
-  st.textContent=S.docError?"Last try didn't work: "+S.docError+'.':S.docUrl?'Connected. Each finished day is added the next morning.':''}
+  const stale=S.docUrl&&!(S.docVer>=2)&&docQueue().some(x=>S.docSent[x.day]);
+  st.textContent=S.docError?"Last try didn't work: "+S.docError+'.':stale?'You changed a day that was already sent. To send changes, update the script: copy it again, paste it over the old one, then choose Deploy, Manage deployments, the pencil, Version: New version, and Deploy. Then click Save here.'
+    :S.docUrl?'Connected. Each finished day is added the next morning, and updated if you change it later.':''}
 $('gdocb').onclick=()=>{$('gscript').value=SCRIPT;$('gurl').value=S.docUrl||'';drawDoc();openAsk('gdoc');$('gurl').focus()};
 $('gcopy').onclick=()=>{const t=$('gscript');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
   if(!ok&&navigator.clipboard)navigator.clipboard.writeText(SCRIPT).then(()=>{$('gcopy').textContent='Copied'});else $('gcopy').textContent=ok?'Copied':'Select it and press Ctrl+C'};
@@ -707,7 +732,7 @@ $('goff').onclick=()=>{S.docUrl='';S.docError='';save('settings');$('gurl').valu
 $('gdoc').querySelector('form').onsubmit=e=>{e.preventDefault();const u=$('gurl').value.trim();
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('gstat').className='';$('gstat').textContent='Paste the Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.';return}
   $('gstat').className='';$('gstat').textContent='Checking...';$('gsave').disabled=true;post({type:'doc-test',url:u,key:S.docKey})};
-window.docTest=x=>{$('gsave').disabled=false;if(x.ok){S.docUrl=x.url;S.docFrom=S.docFrom||T;S.docError='';save('settings');drawDoc();sendDocs()}
+window.docTest=x=>{$('gsave').disabled=false;if(x.ok){S.docUrl=x.url;S.docVer=x.ver;S.docFrom=S.docFrom||T;S.docError='';save('settings');drawDoc();sendDocs()}
   else{$('gstat').className='';$('gstat').textContent="Couldn't connect: "+x.why+'.'}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('gdoc').classList.contains('show'))closeAsk('gdoc')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fox').classList.contains('show'))closeFox()});

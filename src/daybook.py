@@ -211,7 +211,7 @@ DOC_URL = re.compile(r"https://script\.google\.com/macros/s/[\w-]+/exec")
 
 
 def post_doc(url, payload):
-    """Sends one day to the script in the person's Google Doc. Returns (ok, why not)."""
+    """Sends one day to the script in the person's Google Doc. Returns (ok, why not), or (True, script version)."""
     if not DOC_URL.fullmatch(url or ""):
         return False, "That isn't a Web app link"
     req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "text/plain;charset=utf-8"})
@@ -222,8 +222,8 @@ def post_doc(url, payload):
         return False, "Google said %d. Check the link" % e.code
     except (OSError, ValueError):
         return False, "No internet connection. It tries again later"
-    if body == "ok":
-        return True, ""
+    if body in ("ok", "ok 2"):
+        return True, body[3:] or "1"  # the script's version: 2 can replace a day it already has
     if body == "wrong key":
         return False, "The script has an old key. Copy the script again"
     if "<html" in body.lower():
@@ -621,13 +621,14 @@ class Daybook(Gtk.Application):
     @staticmethod
     def doc_test(url, key):
         ok, why = post_doc(url, {"key": key, "test": True})
-        yield "docTest", {"ok": ok, "why": why, "url": url}
+        yield "docTest", {"ok": ok, "why": "" if ok else why, "ver": int(why) if ok else 0, "url": url}
 
     @staticmethod
     def doc_send(url, items):
         for item in items:
             ok, why = post_doc(url, item["payload"])
-            yield "docSent", {"day": item["day"], "ok": ok, "why": why}
+            yield "docSent", {"day": item["day"], "ok": ok, "why": "" if ok else why, "ver": int(why) if ok else 0,
+                              "hash": item.get("hash")}
             if not ok:
                 break
         yield "docDone", True
