@@ -88,7 +88,7 @@ Quitting Daybook or shutting down also unblocks the sites, except during the bed
 
 ### What's new today?
 
-The **What's new today?** button opens a page of news in five columns: AI safety, AI for science, AI for maths, AI policy, and LessWrong & blogs. It is on the board under **Study music**, and in the pop-up at the end of a focus session. It is switched off during focus, and the page closes by itself when your break ends.
+The **What's new today?** button opens a page of news in five columns: AI safety, LessWrong & blogs, AI for science, AI for maths and AI policy. It is on the board under **Study music**, and in the pop-up at the end of a focus session. It is switched off during focus, and the page closes by itself when your break ends.
 
 ![The news page](news.png)
 
