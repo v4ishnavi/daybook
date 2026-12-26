@@ -203,6 +203,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 .muted{color:var(--soft);font-size:14px}
 
 /* news, for breaks */
+#donenews{width:100%;margin-top:10px}
 #news{position:absolute;inset:0;z-index:20;background:var(--ground);display:none;flex-direction:column;gap:16px;padding:28px 28px 24px}
 #news.show{display:flex}
 #news .top{display:flex;align-items:center;gap:14px}
@@ -339,7 +340,8 @@ body[data-phase=sleep] #nag{display:block}
     <footer><button type="button" id="foxkeep">Keep Firefox open</button><button class="main" id="foxgo"></button></footer>
     <button type="button" class="link" id="foxno">Not now</button></form></div>
   <div id="done" class="ask" role="dialog" aria-labelledby="donet"><form><h2 id="donet"></h2><p id="donen"></p>
-    <footer><button type="button" id="donemore"></button><button class="main" id="donego">Start my break</button></footer></form></div>
+    <footer><button type="button" id="donemore"></button><button class="main" id="donego">Start my break</button></footer>
+    <button type="button" id="donenews">What's new today?</button></form></div>
   <div id="gdoc" class="ask" role="dialog" aria-labelledby="gdoct"><form class="scroll"><h2 id="gdoct">Send your days to Google Docs</h2>
     <p>Every morning, the day before goes into your Google Doc under its date: the receipt, the to-dos you finished and your random thoughts.</p>
     <ol><li>Open your Google Doc, then choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
@@ -630,7 +632,7 @@ function closeInsights(){$('insights').classList.remove('show');$('board').inert
 $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
 
-/* ---------- news: opens when a break starts. The fetching lives in news.py ---------- */
+/* ---------- news: "What's new today?" when a session ends, or the News button. The fetching lives in news.py ---------- */
 const NEWS=[['safety','AI safety'],['science','AI for science'],['math','AI for maths']];
 let newsBack=false;                         // send the board back down after the news
 const newsOpen=()=>$('news').classList.contains('show');
@@ -729,7 +731,8 @@ window.sessionDone=x=>{$('donet').textContent=x.bonus?'Ten more minutes, done':'
   $('donen').textContent='Take '+x.brk+' minutes. Your sites are open again. Want to keep going instead?';
   $('donemore').textContent=x.extra+' more minutes';openAsk('done',x);$('donego').focus()};
 $('donemore').onclick=()=>{closeAsk('done');post({type:'focus-extend'})};
-$('done').querySelector('form').onsubmit=e=>{e.preventDefault();const back=askBack;askBack=false;closeAsk('done');if(F.phase==='break')openNews(back);else if(back)post({type:'front',value:false})};
+$('done').querySelector('form').onsubmit=e=>{e.preventDefault();closeAsk('done')};
+$('donenews').onclick=()=>{const back=askBack;askBack=false;closeAsk('done');openNews(back)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('done').classList.contains('show'))closeAsk('done')});
 /* a ring, if the computer has no sound player */
 window.beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;

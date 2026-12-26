@@ -69,7 +69,7 @@ The **Deep focus** button starts a pomodoro timer: 50 minutes with distracting w
 
 - **To start:** click it and enter your password in the box Ubuntu shows. You are asked once per session. Daybook never sees the password.
 - **If Firefox is open:** Daybook offers to close it and open it again with the same tabs, so distracting pages that were already open stop working. It never does this without asking. Private windows, downloads and half-written forms are lost, so finish those first.
-- **When time is up:** it rings, and a pop-up comes to the front of your screen. At the end of a session you can start your break or keep going for **10 more minutes**. During a session, **+10 minutes** under the button adds 10 minutes too.
+- **When time is up:** it rings, and a pop-up comes to the front of your screen. At the end of a session you can start your break, see **What's new today?** or keep going for **10 more minutes**. During a session, **+10 minutes** under the button adds 10 minutes too.
 - **If you ignore a pop-up:** it closes by itself after 2 minutes, so the board never stays locked.
 - **To stop:** double-click it. Before you have finished 2 sessions, you have to write down why. The reason is kept with that day.
 - **To choose the sites:** edit `~/.local/share/daybook/data/blocked-sites.txt`, one site per line. Instagram, WhatsApp Web, Substack, Facebook, X, Reddit, TikTok, YouTube, Netflix, Prime Video, JioHotstar, SonyLIV and more are there to begin with.
@@ -88,7 +88,7 @@ Quitting Daybook or shutting down also unblocks the sites, except during the bed
 
 ### News on your break
 
-Click **Start my break** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The **News** button opens it at other times, but not during focus.
+When a focus session ends, click **What's new today?** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The **News** button opens it at other times, but not during focus.
 
 | To do this | Click |
 | --- | --- |
