@@ -217,7 +217,10 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #ncols small{display:block;font-size:13px;color:var(--soft)}
 #ncols li b{display:block;font-size:16px;line-height:1.25;margin:2px 0 4px}
 #ncols li button{text-decoration:underline;color:var(--accent);font-weight:600;margin-top:4px}
-#ncols li button:not(:last-child){margin-right:14px}
+#ncols li div>button:not(:last-child){margin-right:14px}
+#ncols li .box{float:right;margin:0 0 4px 10px}
+#ncols li .box:hover,#ncols li .box:focus-visible{background:var(--accent);border-color:var(--accent)}
+#ncols li .box:hover::after,#ncols li .box:focus-visible::after{content:"";width:5px;height:10px;border:solid var(--card);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 #ncols .more{margin:8px 0;padding-left:10px;border-left:3px solid var(--accent)}#ncols .more[hidden]{display:none}
 #ncols li .url{font-weight:400;font-size:13px;text-align:left;overflow-wrap:anywhere}
 #nfoot{display:flex;align-items:center;gap:14px;min-height:30px}#nstat{flex:1}
@@ -651,7 +654,7 @@ function point(p){   // Read more unfolds the explanation. A story without one o
   const box=p.more&&el('div',{class:'more'},el('p',{},p.more),el('button',{class:'url',title:'Open in the browser',onclick:()=>visit(p)},p.url));
   const b=el('button',{title:p.more?'':p.url,onclick:()=>{if(!p.more)return visit(p);unfolded.has(p.url)?unfolded.delete(p.url):unfolded.add(p.url);fold()}});
   const fold=()=>{const on=unfolded.has(p.url);b.textContent=on?'Show less':'Read more';b.setAttribute('aria-label',b.textContent+': '+p.title);if(box){box.hidden=!on;b.setAttribute('aria-expanded',on)}};fold();
-  return el('li',{},el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),...(p.about?[p.about]:[]),...(box?[box]:[]),
+  return el('li',{},el('button',{class:'box','aria-label':'Done: '+p.title,title:'Done, remove it',onclick:()=>markRead([p])}),el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),...(p.about?[p.about]:[]),...(box?[box]:[]),
     el('div',{},b,el('button',{'aria-label':'Save for later: '+p.title,title:'Move it to Random thoughts',onclick:()=>saveLater(p)},'Save for later')))}
 window.setNews=x=>{if(!x.items)x.items=news.items;news=x;drawNews()};
 function drawNews(){const x=news,left=unread(),at=[...$('ncols').children].map(c=>c.scrollTop);

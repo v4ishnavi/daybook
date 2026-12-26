@@ -96,6 +96,7 @@ The **What's new today?** button opens a page of news in four columns: AI safety
 | --- | --- |
 | See a simple explanation and the link | **Read more**. If a story has no explanation, this opens the post |
 | Keep a story for later | **Save for later**. The title, source, excerpt, explanation and link move to Random thoughts |
+| Remove one story | The tick box at its top right |
 | Clear the list | **Mark all as read** |
 
 New stories are added to the list until you clear them. Each column scrolls, holds up to 30 stories, and drops them after two weeks.
