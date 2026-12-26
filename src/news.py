@@ -189,18 +189,29 @@ def same(url):
     return url.split("#")[0].split("?utm_")[0].rstrip("/")
 
 
+def cut(text, limit):
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def parse_doc(text, now):
-    """Lines like: safety | 2026-12-26 | METR | Title | One sentence. | https://...   Other lines are ignored."""
+    """Lines like: Category | Date | Source | Title | Original excerpt | Simple explanation | URL
+    Other lines are ignored. The explanation may be left out."""
     posts = []
     for line in text.replace("\ufeff", "").splitlines():
-        parts = [p.strip() for p in line.strip().lstrip("*-•● ").split("|")]
+        parts = [p.strip() for p in line.strip().lstrip("*-•● ").strip("|").split("|")]
         if len(parts) < 6:
             continue
-        topic, date, org, title, about, url = parts[0].lower(), parts[1], parts[2], parts[3], " ".join(parts[4:-1]), parts[-1]
+        topic, url = parts[0].lower(), re.search(r"https://[^\s|<>\"]+", parts[-1])
         topic = next((name for name, _ in TOPICS if name in topic), None)
-        if topic and title and re.fullmatch(r"https://\S+", url):
-            posts.append({"topic": topic, "org": org[:40], "title": title[:200], "url": url, "about": first_sentence(about),
-                          "date": min(when(date + "T12:00:00") or now, now)})
+        if not (topic and parts[3] and url):
+            continue
+        url = url.group()
+        url = url.rstrip(".,;]") if "(" in url else url.rstrip(".,;])")  # it may be written as a Markdown link
+        excerpt, more = (parts[4:-2], parts[-2]) if len(parts) > 6 else (parts[4:-1], "")
+        posts.append({"topic": topic, "org": parts[2][:40], "title": parts[3][:200], "url": url,
+                      "about": cut(" | ".join(excerpt), 500), "more": cut(more, 1500),
+                      "date": min(when(parts[1] + "T12:00:00"), now)})
     return posts
 
 
@@ -246,13 +257,15 @@ def digest(memory, now=None, doc=""):
                     notes[url] = note
         fresh += [dict(p, about=p["about"] or notes.get(p["url"], "")) for p in picked]
         missing += [org for org, url, _ in FEEDS if not feeds[url].get("ok")]
-    items, seen, count = [], set(), {}
-    for p in sorted(fresh + memory.get("list", []), key=lambda p: -p["date"]):
-        if same(p["url"]) in seen or p["date"] < now - DAYS * 86400 or count.get(p["topic"], 0) >= KEEP:
-            continue
-        seen.add(same(p["url"]))
-        count[p["topic"]] = count.get(p["topic"], 0) + 1
-        items.append({k: p[k] for k in ("topic", "org", "title", "url", "date", "about")})
+    known = {same(p["url"]): p for p in memory.get("list", [])}
+    for p in reversed(fresh):  # the newest version of a story wins, but one without a date keeps the day it was first seen
+        old = known.get(same(p["url"]), {})
+        known[same(p["url"])] = dict(p, date=p["date"] or old.get("date") or now, more=p.get("more") or old.get("more", ""))
+    items, count = [], {}
+    for p in sorted(known.values(), key=lambda p: -p["date"]):
+        if p["date"] >= now - DAYS * 86400 and count.get(p["topic"], 0) < KEEP:
+            count[p["topic"]] = count.get(p["topic"], 0) + 1
+            items.append({k: p.get(k, "") for k in ("topic", "org", "title", "url", "date", "about", "more")})
     news = {"items": items, "missing": missing, "all": len(missing) >= len(FEEDS)}
     return news, {"feeds": feeds, "doc": own, "list": items, "news": news,
                   "notes": {p["url"]: notes[p["url"]] for p in items if p["url"] in notes}}

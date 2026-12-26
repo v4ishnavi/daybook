@@ -92,8 +92,8 @@ When a focus session ends, click **What's new today?** and the news opens: a few
 
 | To do this | Click |
 | --- | --- |
-| Open the full post | **Read more** |
-| Keep one for later | **Save for later**. It moves to Random thoughts |
+| See a simple explanation and the link | **Read more**. Stories from the labs' feeds have no explanation, so this opens the post |
+| Keep one for later | **Save for later**. The title, excerpt, explanation and link move to Random thoughts |
 | Clear the list | **Mark all as read** |
 
 New points are added to the list until you clear them, and drop off after two weeks. They come from the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed, so [the Alan Turing Institute's](https://github.com/alan-turing-institute/ai-rss-feeds) is used.
@@ -103,9 +103,9 @@ There is no AI in this: titles and summaries are the labs' own words, sorted int
 **To use your own news doc instead,** for example one that an AI assistant adds to on a schedule:
 
 1. Make a new Google Doc just for news. Click **Share** and set **Anyone with the link** to **Viewer**. Don't use the doc your days go to, because that one is private.
-2. Have one line added per story, in this shape. The topic is `safety`, `science` or `math`:
+2. Have one line added per story, in this shape. The category is `safety`, `science` or `math`, and the date looks like `2026-12-26`. Keep each story on one line, and don't use `|` inside the text:
    ```
-   safety | 2026-12-26 | METR | Title of the story | One sentence on what it means. | https://link
+   Category | Date | Source | Title | Original excerpt | Simple explanation | URL
    ```
 3. In the news, click **News from a Google Doc**, paste the doc's link and click **Save**.
 

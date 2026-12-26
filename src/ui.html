@@ -218,6 +218,8 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #ncols li b{display:block;font-size:16px;line-height:1.25;margin:2px 0 4px}
 #ncols li button{text-decoration:underline;color:var(--accent);font-weight:600;margin-top:4px}
 #ncols li button+button{margin-left:14px}
+#ncols .more{margin:8px 0;padding-left:10px;border-left:3px solid var(--accent)}#ncols .more[hidden]{display:none}
+#ncols li .url{font-weight:400;font-size:13px;text-align:left;overflow-wrap:anywhere}
 #nfoot{display:flex;align-items:center;gap:14px;min-height:30px}#nstat{flex:1}
 #nform{display:flex;gap:10px;flex:2}#nform[hidden]{display:none}#nurl{flex:1;border-bottom:2px solid var(--line)}#nurl:focus{border-color:var(--accent)}
 #ndoc{font-size:14px;color:var(--soft);text-decoration:underline}
@@ -641,14 +643,21 @@ function dayOf(s){const d=new Date(s*1000),n=Math.round((new Date(now()).setHour
 let news={items:[]};
 const unread=()=>{const r=new Set(S.newsRead||[]);return news.items.filter(p=>!r.has(p.url))};
 function markRead(l){S.newsRead=(S.newsRead||[]).concat(l.map(p=>p.url)).slice(-600);save('settings');drawNews()}
-function saveLater(p){edit(T,d=>{const t=(d.thoughts||'').trimEnd();d.thoughts=(t?t+'\n':'')+'Read later: '+p.title+' '+p.url});$('thoughts').value=peekDay(T).thoughts;markRead([p])}
+function saveLater(p){edit(T,d=>{const t=(d.thoughts||'').trimEnd();d.thoughts=(t?t+'\n\n':'')+['Read later: '+p.title+' ('+p.org+')',p.about&&'\u201c'+p.about+'\u201d',p.more,p.url].filter(Boolean).join('\n')});$('thoughts').value=peekDay(T).thoughts;markRead([p])}
+const visit=p=>{newsBack=false;post({type:'open',url:p.url})};
+const unfolded=new Set();                   // stories whose explanation is showing
+function point(p){   // Read more unfolds the explanation. A story without one opens straight away
+  const box=p.more&&el('div',{class:'more'},el('p',{},p.more),el('button',{class:'url',title:'Open in the browser',onclick:()=>visit(p)},p.url));
+  const b=el('button',{title:p.more?'':p.url,onclick:()=>{if(!p.more)return visit(p);unfolded.has(p.url)?unfolded.delete(p.url):unfolded.add(p.url);fold()}});
+  const fold=()=>{const on=unfolded.has(p.url);b.textContent=on?'Show less':'Read more';b.setAttribute('aria-label',b.textContent+': '+p.title);if(box){box.hidden=!on;b.setAttribute('aria-expanded',on)}};fold();
+  return el('li',{},el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),...(p.about?[p.about]:[]),...(box?[box]:[]),
+    el('div',{},b,el('button',{'aria-label':'Save for later: '+p.title,title:'Move it to Random thoughts',onclick:()=>saveLater(p)},'Save for later')))}
 window.setNews=x=>{if(!x.items)x.items=news.items;news=x;drawNews()};
-function drawNews(){const x=news,left=unread();
+function drawNews(){const x=news,left=unread(),at=[...$('ncols').children].map(c=>c.scrollTop);
   $('ncols').replaceChildren(...NEWS.map(([id,t])=>{const l=left.filter(p=>p.topic===id);
-    return el('section',{class:'card'},el('h2',{},t),l.length?el('ul',{},...l.map(p=>el('li',{},el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),
-      ...(p.about?[p.about]:[]),el('div',{},el('button',{'aria-label':'Read more: '+p.title,title:p.url,onclick:()=>{newsBack=false;post({type:'open',url:p.url})}},'Read more'),
-        el('button',{'aria-label':'Save for later: '+p.title,title:'Move it to Random thoughts',onclick:()=>saveLater(p)},'Save for later')))))
+    return el('section',{class:'card'},el('h2',{},t),l.length?el('ul',{},...l.map(point))
       :el('p',{class:'muted'},x.first?'Fetching...':'All caught up.'))}));
+  [...$('ncols').children].forEach((c,i)=>c.scrollTop=at[i]||0);   // stay where you were
   $('nread').hidden=!left.length;
   $('nstat').textContent=x.first?'':x.busy?'Checking for anything newer...':x.all?"Couldn't fetch the news. Check your internet connection."
     :x.missing.length?"Didn't answer: "+x.missing.join(', ')+'.':''}
