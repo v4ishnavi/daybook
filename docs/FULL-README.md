@@ -96,10 +96,11 @@ The **What's new today?** button opens a page of news in four columns: AI safety
 | --- | --- |
 | See a simple explanation and the link | **Read more**. If a story has no explanation, this opens the post |
 | Keep a story for later | **Save for later**. The title, source, excerpt, explanation and link move to Random thoughts |
+| Look for new stories now | **Refresh** |
 | Remove one story | The tick box at its top right |
 | Clear the list | **Mark all as read** |
 
-New stories are added to the list until you clear them. Each column scrolls, holds up to 30 stories, and drops them after two weeks.
+New stories are added to the list until you clear them. Each column scrolls, and drops stories after two weeks. Anything you ticked, saved or marked as read stays gone, even if the same link is added again.
 
 #### Where the news comes from
 
@@ -107,7 +108,7 @@ Out of the box, it reads the feeds of METR, Anthropic, OpenAI, Google DeepMind, 
 
 - **No AI and no key.** Titles and summaries are the labs' own words, so these stories have no simple explanation. They are sorted into topics by keywords, so one can land in the wrong column or be missed.
 - **Up to 3 new stories per topic** each time it looks, and at most 2 from the same lab.
-- **Light on your connection.** Nothing is fetched until you open the news. Each feed is asked at most every 4 hours, and one that hasn't changed isn't downloaded again.
+- **Light on your connection.** Nothing is fetched until you open the news. Each feed is asked at most every 4 hours, or every 5 minutes if you click **Refresh**, and one that hasn't changed isn't downloaded again.
 - **If a source fails,** its name shows at the bottom of the page. The others still work.
 
 To change the sources, topics or number of stories, edit the top of `src/news.py`.
@@ -147,7 +148,7 @@ Category is safety, science, math or policy. Date looks like 2026-12-26. Origina
 
 </details>
 
-Daybook only reads this doc, at most every 15 minutes. While the doc is in use, the labs' feeds are paused so you don't get the same story twice. If it goes a day without changes, they take over until it changes again. To disconnect it, clear the link and click **Save**.
+Daybook only reads this doc and never changes it. It looks at most every 15 minutes, or straight away when you click **Refresh**. What you have read is remembered on your computer, so nothing needs to be deleted from the doc. While the doc is in use, the labs' feeds are paused so you don't get the same story twice. If it goes a day without changes, they take over until it changes again. To disconnect it, clear the link and click **Save**.
 
 ### Bedtime lock
 

@@ -636,7 +636,7 @@ class Daybook(Gtk.Application):
                 break
         yield "docDone", True
 
-    def get_news(self, doc):
+    def get_news(self, doc, force):
         """Shows what was saved last time at once, then anything newer. doc: the link to your own news doc, if any."""
         if not self.reading.acquire(blocking=False):
             return  # already on its way
@@ -644,7 +644,7 @@ class Daybook(Gtk.Application):
             memory = read("news") or {}
             if memory.get("news"):
                 yield "setNews", dict(memory["news"], busy=True)
-            found, memory = news.digest(memory, doc=doc)
+            found, memory = news.digest(memory, doc=doc, force=force)
             write("news", memory)
             yield "setNews", found
         except Exception:  # whatever a feed sends, the board must not wait for ever
@@ -744,7 +744,7 @@ class Daybook(Gtk.Application):
                 self.set_front(False)
             Gio.AppInfo.launch_default_for_uri(music_page(m["url"]), None)
         elif kind == "news":
-            self.in_background(self.get_news, str(m.get("doc") or ""))
+            self.in_background(self.get_news, str(m.get("doc") or ""), bool(m.get("force")))
         elif kind == "open" and m["url"].startswith("https://"):
             if self.front:
                 self.set_front(False)

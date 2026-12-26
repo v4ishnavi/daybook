@@ -10,7 +10,8 @@ POINTS = 3              # new points per topic, each time it looks
 DAYS = 14               # how far back to look when there is little new
 EVERY = 4 * 3600        # ask each feed at most this often
 RETRY = 30 * 60         # wait this long after a feed didn't answer
-KEEP = 30               # unread points to keep per topic
+KEEP = 100              # stories to keep per topic, counting the ones you have ticked off
+AGAIN = 5 * 60          # the Refresh button asks a feed again after this long. Your own doc is read every time
 DOC_EVERY = 15 * 60     # how often to look at your own news doc, if you connect one
 PER_ORG = 2             # so one busy lab can't fill a topic
 MAX_BYTES = 1_000_000   # stop reading a feed here. The newest posts come first in the long ones
@@ -131,21 +132,23 @@ def get(url, headers=(), limit=MAX_BYTES):
             yield data
 
 
-def update(feed, old, now):
+def update(feed, old, now, force=False):
     """Asks one feed, if it is time. Returns what to remember about it."""
     org, url, _ = feed
-    if now < old.get("next", 0):
+    if now < old.get("next", 0) and not (force and not old.get("busy") and now >= old.get("at", 0) + AGAIN):
         return old
+    old = dict(old, at=now, busy=False)
     ask = {k: old[v] for k, v in (("If-None-Match", "etag"), ("If-Modified-Since", "modified")) if old.get(v)}
     try:
         pieces = get(url, ask)
         headers = next(pieces)
         posts = parse(pieces, org, now - DAYS * 86400)
-        return {"next": now + EVERY, "etag": headers.get("ETag"), "modified": headers.get("Last-Modified"), "posts": posts, "ok": True}
+        return {"next": now + EVERY, "at": now, "etag": headers.get("ETag"), "modified": headers.get("Last-Modified"), "posts": posts, "ok": True}
     except urllib.error.HTTPError as e:
         if e.code == 304:  # nothing new
             return dict(old, next=now + EVERY, ok=True)
-        return dict(old, next=now + (EVERY if e.code in (403, 429) else RETRY), ok=False)
+        busy = e.code in (403, 429)  # it asked to be left alone, so Refresh waits too
+        return dict(old, next=now + (EVERY if busy else RETRY), busy=busy, ok=False)
     except (OSError, ValueError, zlib.error):
         return dict(old, next=now + RETRY, ok=False)
 
@@ -217,14 +220,14 @@ def parse_doc(text, now):
     return posts
 
 
-def update_doc(link, old, now):
+def update_doc(link, old, now, force=False):
     """Your own news doc. It is read through its share link, so it needs "Anyone with the link" to be able to view it."""
     found = DOC.search(link or "")
     if not found:
         return {}
     if old.get("id") != found.group(1):
         old = {"id": found.group(1)}
-    if now < old.get("next", 0):
+    if now < old.get("next", 0) and not force:
         return old
     try:
         pieces = get("https://docs.google.com/document/d/%s/export?format=txt" % old["id"])
@@ -238,20 +241,20 @@ def update_doc(link, old, now):
             "changed": old.get("changed", now) if mark == old.get("mark") else now}
 
 
-def digest(memory, now=None, doc=""):
+def digest(memory, now=None, doc="", force=False):
     """memory: what the last call returned as its second value. Returns (news for the board, new memory).
     The list only grows here: the board hides what you have read."""
     now = int(now or time.time())
     feeds, notes = dict(memory.get("feeds", {})), memory.get("notes", {})
-    own, missing = update_doc(doc, memory.get("doc", {}), now), []
+    own, missing = update_doc(doc, memory.get("doc", {}), now, force), []
     if doc and not own.get("ok"):
         missing.append("your Google Doc (is it shared with anyone who has the link?)")
     fresh = [dict(p) for p in own.get("posts", [])]
     if not (own.get("ok") and fresh and now - own["changed"] < 86400):  # no doc, or it went quiet: ask the labs
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            feeds.update(zip((f[1] for f in FEEDS), pool.map(lambda f: update(f, feeds.get(f[1], {}), now), FEEDS)))
+            feeds.update(zip((f[1] for f in FEEDS), pool.map(lambda f: update(f, feeds.get(f[1], {}), now, force), FEEDS)))
             if sum(p["org"] != "arXiv" for p in choose(feeds, "math", now)) < POINTS:
-                feeds[ARXIV[1]] = update(ARXIV, feeds.get(ARXIV[1], {}), now)
+                feeds[ARXIV[1]] = update(ARXIV, feeds.get(ARXIV[1], {}), now, force)
             picked = [dict(p, topic=name) for name, _ in TOPICS for p in choose(feeds, name, now)]
             bare = [p["url"] for p in picked if not p["about"]]
             for url, note in zip(bare, pool.map(lambda u: notes[u] if u in notes else page_summary(u), bare)):

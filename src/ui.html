@@ -203,6 +203,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 .muted{color:var(--soft);font-size:14px}
 
 /* news, for breaks */
+#nfresh:disabled{opacity:.5;cursor:default;background:none}
 #donenews{width:100%;margin-top:10px}
 #news{position:absolute;inset:0;z-index:20;background:var(--ground);display:none;flex-direction:column;gap:16px;padding:28px 28px 24px}
 #news.show{display:flex}
@@ -336,7 +337,7 @@ body[data-phase=sleep] #nag{display:block}
   </main>
   <div id="sheet" role="dialog" aria-label="Daily sheet"><div id="receipt"></div><div id="side"></div></div>
   <div id="insights" role="dialog" aria-label="Insights"></div>
-  <div id="news" role="dialog" aria-label="News"><div class="top"><h2>While you rest</h2><span id="nleft"></span><button class="pill" id="nread" hidden>Mark all as read</button><button class="pill" id="nclose">Close</button></div>
+  <div id="news" role="dialog" aria-label="News"><div class="top"><h2>While you rest</h2><span id="nleft"></span><button class="pill" id="nfresh">Refresh</button><button class="pill" id="nread" hidden>Mark all as read</button><button class="pill" id="nclose">Close</button></div>
     <div id="ncols"></div>
     <div id="nfoot"><p id="nstat" class="muted" role="status"></p><form id="nform" hidden><input id="nurl" autocomplete="off" aria-label="Link to your news doc" placeholder="Link to your Google Doc. Leave empty to stop"><button class="pill">Save</button></form><button id="ndoc">News from a Google Doc</button></div></div>
   <div id="why" class="ask" role="dialog" aria-labelledby="whyt"><form><h2 id="whyt">Stop already?</h2><p id="whyn"></p>
@@ -645,8 +646,9 @@ const newsOpen=()=>$('news').classList.contains('show');
 function dayOf(s){const d=new Date(s*1000),n=Math.round((new Date(now()).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
   return n<=0?'Today':n===1?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
 let news={items:[]};
-const unread=()=>{const r=new Set(S.newsRead||[]);return news.items.filter(p=>!r.has(p.url))};
-function markRead(l){S.newsRead=(S.newsRead||[]).concat(l.map(p=>p.url)).slice(-600);save('settings');drawNews()}
+const sameLink=u=>u.split('#')[0].split('?utm_')[0].replace(/\/+$/,'').replace(/^https:\/\/www\./,'https://').toLowerCase();
+const unread=()=>{const r=new Set((S.newsRead||[]).map(sameLink));return news.items.filter(p=>!r.has(sameLink(p.url)))};   // done stays done, even if the link comes back
+function markRead(l){S.newsRead=(S.newsRead||[]).concat(l.map(p=>p.url)).slice(-2000);save('settings');drawNews()}
 function saveLater(p){edit(T,d=>{const t=(d.thoughts||'').trimEnd();d.thoughts=(t?t+'\n\n':'')+['Read later: '+p.title+' ('+p.org+')',p.about&&'\u201c'+p.about+'\u201d',p.more,p.url].filter(Boolean).join('\n')});$('thoughts').value=peekDay(T).thoughts;markRead([p])}
 const visit=p=>{newsBack=false;post({type:'open',url:p.url})};
 const unfolded=new Set();                   // stories whose explanation is showing
@@ -656,21 +658,25 @@ function point(p){   // Read more unfolds the explanation. A story without one o
   const fold=()=>{const on=unfolded.has(p.url);b.textContent=on?'Show less':'Read more';b.setAttribute('aria-label',b.textContent+': '+p.title);if(box){box.hidden=!on;b.setAttribute('aria-expanded',on)}};fold();
   return el('li',{},el('button',{class:'box','aria-label':'Done: '+p.title,title:'Done, remove it',onclick:()=>markRead([p])}),el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),...(p.about?[p.about]:[]),...(box?[box]:[]),
     el('div',{},b,el('button',{'aria-label':'Save for later: '+p.title,title:'Move it to Random thoughts',onclick:()=>saveLater(p)},'Save for later')))}
-window.setNews=x=>{if(!x.items)x.items=news.items;news=x;drawNews()};
+let asked=null;                             // what was showing when you clicked Refresh
+window.setNews=x=>{if(!x.items)x.items=news.items;news=x;
+  if(asked&&!x.busy){const n=unread().filter(p=>!asked.has(p.url)).length;x.note=n?n+(n===1?' new story.':' new stories.'):'Nothing new.';asked=null}
+  drawNews()};
+$('nfresh').onclick=()=>{asked=new Set(news.items.map(p=>p.url));askNews(true)};
 function drawNews(){const x=news,left=unread(),at=[...$('ncols').children].map(c=>c.scrollTop);
   $('ncols').replaceChildren(...NEWS.map(([id,t])=>{const l=left.filter(p=>p.topic===id);
     return el('section',{class:'card'},el('h2',{},t),l.length?el('ul',{},...l.map(point))
       :el('p',{class:'muted'},x.first?'Fetching...':'All caught up.'))}));
   [...$('ncols').children].forEach((c,i)=>c.scrollTop=at[i]||0);   // stay where you were
-  $('nread').hidden=!left.length;
+  $('nread').hidden=!left.length;$('nfresh').disabled=!!(x.busy||x.first);$('nfresh').textContent=x.busy||x.first?'Refreshing...':'Refresh';
   $('nstat').textContent=x.first?'':x.busy?'Checking for anything newer...':x.all?"Couldn't fetch the news. Check your internet connection."
-    :x.missing.length?"Didn't answer: "+x.missing.join(', ')+'.':''}
+    :(x.note||'')+(x.missing.length?" Didn't answer: "+x.missing.join(', ')+'.':'')}
 $('nread').onclick=()=>{markRead(unread());$('nclose').focus()};
 $('ndoc').onclick=()=>{const f=$('nform');f.hidden=!f.hidden;if(!f.hidden){$('nurl').value=S.newsDoc||'';$('nurl').focus()}};
 $('nform').onsubmit=e=>{e.preventDefault();const v=$('nurl').value.trim();
   if(v&&!/^https:\/\/docs\.google\.com\/document\/(u\/\d+\/)?d\/[\w-]{20,}/.test(v)){$('nstat').textContent='Paste the link to a Google Doc. It starts with https://docs.google.com/document/d/';return}
   S.newsDoc=v;save('settings');$('nform').hidden=true;askNews()};
-const askNews=()=>post({type:'news',doc:S.newsDoc||''});
+const askNews=force=>{news.busy=true;drawNews();post({type:'news',doc:S.newsDoc||'',force:!!force})};
 function openNews(back){if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();flush();newsBack=!!back;
   if(!$('ncols').firstChild)setNews({items:[],missing:[],first:true});
   askNews();$('news').classList.add('show');$('board').inert=true;$('nclose').focus()}
