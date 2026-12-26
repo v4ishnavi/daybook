@@ -93,8 +93,7 @@ body.full #app{border-radius:0}body.full #grip{display:none}body.full #grab{curs
 .day.now,.day.now:hover{box-shadow:0 0 0 2px var(--ground),0 0 0 4.5px var(--accent);font-weight:800}
 #legend{display:flex;gap:14px;margin:10px 0;font-size:13px;color:var(--soft)}
 #legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:inset 0 0 0 1px var(--half)}
-#acts{margin-top:auto;display:flex;gap:10px}
-#ins{border:2px solid var(--accent);border-radius:12px;padding:0 16px;font-weight:700;font-size:16px}
+#acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px}
 #ins:hover{background:var(--card)}
 #open{flex:1;align-items:center;background:var(--accent);color:var(--on);font-weight:700;font-size:16px;padding:10px 16px;border-radius:12px;display:flex;justify-content:space-between;gap:10px}
 #open span{font-weight:500}
@@ -203,7 +202,32 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #hoursc i{display:block;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;margin-bottom:4px}
 .muted{color:var(--soft);font-size:14px}
 
+/* news, for breaks */
+#news{position:absolute;inset:0;z-index:20;background:var(--ground);display:none;flex-direction:column;gap:16px;padding:28px 28px 24px}
+#news.show{display:flex}
+#news .top{display:flex;align-items:center;gap:14px}
+#news .top h2{font-size:26px;font-weight:800;margin-right:auto}
+#nleft{font-weight:600;font-variant-numeric:tabular-nums}
+#ncols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#ncols .card{overflow:auto;scrollbar-width:thin}
+#ncols h2{font-size:20px;margin-bottom:8px}
+#ncols ul{list-style:none;padding:0}
+#ncols li+li{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#ncols small{display:block;font-size:13px;color:var(--soft)}
+#ncols li b{display:block;font-size:16px;line-height:1.25;margin:2px 0 4px}
+#ncols li button{text-decoration:underline;color:var(--accent);font-weight:600;margin-top:4px}
+#ncols li button+button{margin-left:14px}
+#nfoot{display:flex;align-items:center;gap:14px;min-height:30px}#nstat{flex:1}
+#nform{display:flex;gap:10px;flex:2}#nform[hidden]{display:none}#nurl{flex:1;border-bottom:2px solid var(--line)}#nurl:focus{border-color:var(--accent)}
+#ndoc{font-size:14px;color:var(--soft);text-decoration:underline}
+#ins,#newsb{min-height:42px;border:2px solid var(--accent);border-radius:12px;padding:0 12px;font-weight:700;font-size:16px}
+#newsb:hover:not(:disabled){background:var(--card)}#newsb:disabled{opacity:.4;cursor:default}
+
 /* a colour for everything, until bedtime */
+body:not([data-phase=sleep]) #newsb{border-color:#b5e3ee;color:#b5e3ee}
+body:not([data-phase=sleep]) #ncols>.card:nth-child(1){--card:#f9c6d9;--line:#dd97b2;--soft:#7d3f58;--ink:#3f1427;--accent:#a83a68}
+body:not([data-phase=sleep]) #ncols>.card:nth-child(2){--card:#bfe6ee;--line:#8cc3cf;--soft:#36606b;--ink:#0f3038;--accent:#1c6779}
+body:not([data-phase=sleep]) #ncols>.card:nth-child(3){--card:#fcebaa;--line:#dcc56b;--soft:#6e5c1c;--ink:#3a2f08;--accent:#7d610a}
 body:not([data-phase=sleep]) #check{--card:#bcd7f7;--line:#8fb3dd;--soft:#3f5878;--ink:#14263d;--accent:#2f629e;--on:#fff}
 body:not([data-phase=sleep]) #goals{--card:#d6c8f5;--line:#b09cdc;--soft:#574880;--ink:#271a45;--accent:#6a4bb0;--on:#fff}
 body:not([data-phase=sleep]) #vision{--ground:#ffe6d5;--card:#ffd3b5;--line:#e0a57c;--soft:#7a4a28;--ink:#3d200c;--accent:#a8521c;--on:#fff}
@@ -281,7 +305,7 @@ body[data-phase=sleep] #nag{display:block}
       <div id="grid"></div>
       <div id="legend"><span><i class="ex"></i>Exercised</span><span><i class="sh"></i>Sheet filled</span><span><i class="ex sh"></i>Both</span></div>
       <div id="miss" hidden>YOU CAN'T MISS 2 DAYS!</div>
-      <div id="acts"><button id="open"></button><button id="ins">Insights</button></div>
+      <div id="acts"><button id="open"></button><button id="newsb">News</button><button id="ins">Insights</button></div>
     </section>
     <div class="col">
     <section id="check" class="card">
@@ -305,6 +329,9 @@ body[data-phase=sleep] #nag{display:block}
   </main>
   <div id="sheet" role="dialog" aria-label="Daily sheet"><div id="receipt"></div><div id="side"></div></div>
   <div id="insights" role="dialog" aria-label="Insights"></div>
+  <div id="news" role="dialog" aria-label="News"><div class="top"><h2>While you rest</h2><span id="nleft"></span><button class="pill" id="nread" hidden>Mark all as read</button><button class="pill" id="nclose">Close</button></div>
+    <div id="ncols"></div>
+    <div id="nfoot"><p id="nstat" class="muted" role="status"></p><form id="nform" hidden><input id="nurl" autocomplete="off" aria-label="Link to your news doc" placeholder="Link to your Google Doc. Leave empty to stop"><button class="pill">Save</button></form><button id="ndoc">News from a Google Doc</button></div></div>
   <div id="why" class="ask" role="dialog" aria-labelledby="whyt"><form><h2 id="whyt">Stop already?</h2><p id="whyn"></p>
     <input id="reason" autocomplete="off" aria-label="Why are you stopping?" placeholder="I'm stopping because...">
     <footer><button type="button" class="main" id="stay">Keep going</button><button id="quit" disabled>End focus</button></footer></form></div>
@@ -603,6 +630,40 @@ function closeInsights(){$('insights').classList.remove('show');$('board').inert
 $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
 
+/* ---------- news: opens when a break starts. The fetching lives in news.py ---------- */
+const NEWS=[['safety','AI safety'],['science','AI for science'],['math','AI for maths']];
+let newsBack=false;                         // send the board back down after the news
+const newsOpen=()=>$('news').classList.contains('show');
+function dayOf(s){const d=new Date(s*1000),n=Math.round((new Date(now()).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
+  return n<=0?'Today':n===1?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+let news={items:[]};
+const unread=()=>{const r=new Set(S.newsRead||[]);return news.items.filter(p=>!r.has(p.url))};
+function markRead(l){S.newsRead=(S.newsRead||[]).concat(l.map(p=>p.url)).slice(-600);save('settings');drawNews()}
+function saveLater(p){edit(T,d=>{const t=(d.thoughts||'').trimEnd();d.thoughts=(t?t+'\n':'')+'Read later: '+p.title+' '+p.url});$('thoughts').value=peekDay(T).thoughts;markRead([p])}
+window.setNews=x=>{if(!x.items)x.items=news.items;news=x;drawNews()};
+function drawNews(){const x=news,left=unread();
+  $('ncols').replaceChildren(...NEWS.map(([id,t])=>{const l=left.filter(p=>p.topic===id);
+    return el('section',{class:'card'},el('h2',{},t),l.length?el('ul',{},...l.map(p=>el('li',{},el('small',{},p.org+' · '+dayOf(p.date)),el('b',{},p.title),
+      ...(p.about?[p.about]:[]),el('div',{},el('button',{'aria-label':'Read more: '+p.title,title:p.url,onclick:()=>{newsBack=false;post({type:'open',url:p.url})}},'Read more'),
+        el('button',{'aria-label':'Save for later: '+p.title,title:'Move it to Random thoughts',onclick:()=>saveLater(p)},'Save for later')))))
+      :el('p',{class:'muted'},x.first?'Fetching...':'All caught up.'))}));
+  $('nread').hidden=!left.length;
+  $('nstat').textContent=x.first?'':x.busy?'Checking for anything newer...':x.all?"Couldn't fetch the news. Check your internet connection."
+    :x.missing.length?"Didn't answer: "+x.missing.join(', ')+'.':''}
+$('nread').onclick=()=>{markRead(unread());$('nclose').focus()};
+$('ndoc').onclick=()=>{const f=$('nform');f.hidden=!f.hidden;if(!f.hidden){$('nurl').value=S.newsDoc||'';$('nurl').focus()}};
+$('nform').onsubmit=e=>{e.preventDefault();const v=$('nurl').value.trim();
+  if(v&&!/^https:\/\/docs\.google\.com\/document\/(u\/\d+\/)?d\/[\w-]{20,}/.test(v)){$('nstat').textContent='Paste the link to a Google Doc. It starts with https://docs.google.com/document/d/';return}
+  S.newsDoc=v;save('settings');$('nform').hidden=true;askNews()};
+const askNews=()=>post({type:'news',doc:S.newsDoc||''});
+function openNews(back){if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();flush();newsBack=!!back;
+  if(!$('ncols').firstChild)setNews({items:[],missing:[],first:true});
+  askNews();$('news').classList.add('show');$('board').inert=true;$('nclose').focus()}
+function hideNews(){$('news').classList.remove('show');$('board').inert=false}
+function closeNews(){hideNews();if(newsBack){newsBack=false;post({type:'front',value:false})}else $('newsb').focus()}
+$('newsb').onclick=()=>openNews();$('nclose').onclick=closeNews;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&newsOpen()&&!document.querySelector('.ask.show'))closeNews()});
+
 /* ---------- study music and deep focus. The timer and the blocking live in daybook.py ---------- */
 $('music').onclick=()=>{if(host)post({type:'music',url:MUSIC});else open(MUSIC,'_blank','noopener')};
 let F={phase:'off',left:0,sessions:0},lastTap=-1e9;
@@ -614,6 +675,10 @@ window.setFocus=f=>{
   b.classList.toggle('on',f.phase==='focus'||f.phase==='lock'||f.phase==='held');b.classList.toggle('brk',f.phase==='break');
   const locked=f.phase==='lock'||f.phase==='held';
   $('fnote').textContent=f.note||(live?'Double-click to end':locked?"Bedtime lock. It can't be stopped":'');
+  const busy=f.phase==='focus'||locked;$('newsb').disabled=busy;$('newsb').title=busy?'Opens on your break':'';
+  $('nleft').textContent=f.phase==='break'?'Break '+t:'';
+  if(busy&&newsOpen()){hideNews();   // break over. Wait a moment: the next pop-up may need the board in front
+    if(newsBack)setTimeout(()=>{if(!newsBack)return;newsBack=false;if(document.querySelector('.ask.show'))askBack=true;else post({type:'front',value:false})},400)}
   $('more').hidden=f.phase!=='focus';
   $('lock').hidden=f.phase!=='off';
   $('lockt').textContent=f.phase==='lock'?'Distractions locked for '+Math.ceil(f.left/60)+' more min.':f.phase==='held'?'Distractions locked until '+clockOf(f.until*1000)+'.':'';
@@ -629,6 +694,7 @@ $('focus').onclick=()=>{const t=performance.now(),twice=t-lastTap<600;lastTap=t;
 let askBack=false;const askTimers={};
 function openAsk(id,x){for(const o of['fox','done','why','gdoc'])if(o!==id&&$(o).classList.contains('show'))closeAsk(o,true);
   if(openKey)closeSheet();if($('insights').classList.contains('show'))closeInsights();
+  if(newsOpen()){hideNews();if(newsBack){newsBack=false;askBack=true}}
   if(x&&x.back)askBack=true;clearTimeout(askTimers[id]);if(x&&x.auto)askTimers[id]=setTimeout(()=>closeAsk(id),120000);   // never leaves the board locked
   $(id).classList.add('show');$('board').inert=true;$('sleep').inert=true}
 function closeAsk(id,swap){clearTimeout(askTimers[id]);$(id).classList.remove('show');if(swap)return;
@@ -663,7 +729,7 @@ window.sessionDone=x=>{$('donet').textContent=x.bonus?'Ten more minutes, done':'
   $('donen').textContent='Take '+x.brk+' minutes. Your sites are open again. Want to keep going instead?';
   $('donemore').textContent=x.extra+' more minutes';openAsk('done',x);$('donego').focus()};
 $('donemore').onclick=()=>{closeAsk('done');post({type:'focus-extend'})};
-$('done').querySelector('form').onsubmit=e=>{e.preventDefault();closeAsk('done')};
+$('done').querySelector('form').onsubmit=e=>{e.preventDefault();const back=askBack;askBack=false;closeAsk('done');if(F.phase==='break')openNews(back);else if(back)post({type:'front',value:false})};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('done').classList.contains('show'))closeAsk('done')});
 /* a ring, if the computer has no sound player */
 window.beep=()=>{try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;
@@ -755,7 +821,7 @@ window.setFull=v=>{full=v;document.body.classList.toggle('full',v);$('full').tex
 $('full').onclick=()=>post({type:'full',value:!full});
 $('grab').onmousedown=e=>{if(e.button===0)post({type:'move'})};
 $('grip').onmousedown=e=>{if(e.button===0)post({type:'resize'})};
-if(!host)$('focus').hidden=true,$('gdocb').hidden=true,$('lock').hidden=true,$('ctl').hidden=true,$('grip').hidden=true;
+if(!host)$('newsb').hidden=true,$('focus').hidden=true,$('gdocb').hidden=true,$('lock').hidden=true,$('ctl').hidden=true,$('grip').hidden=true;
 $('peek').onclick=()=>{peekUntil=+now()+PEEK_MIN*6e4;loop()};
 $('bye').onclick=()=>post({type:'front',value:false});
 

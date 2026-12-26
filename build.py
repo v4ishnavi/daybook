@@ -31,7 +31,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     echo "Deep focus left some sites blocked. Unblocking them needs your password."
     sudo /usr/bin/python3 -I "$APP/focus_hosts.py" < /dev/null
   fi
-  rm -f "$MENU" "$AUTO" "$APP/daybook.py" "$APP/focus_hosts.py" "$APP/ui.html" "$APP/icon.svg"
+  rm -f "$MENU" "$AUTO" "$APP/daybook.py" "$APP/focus_hosts.py" "$APP/news.py" "$APP/ui.html" "$APP/icon.svg"
   echo "Daybook removed. Your entries are still in $APP/data"; exit 0
 fi
 
@@ -63,6 +63,9 @@ B64
 base64 -d > "$APP/focus_hosts.py" <<'B64'
 @HOSTS@
 B64
+base64 -d > "$APP/news.py" <<'B64'
+@NEWS@
+B64
 base64 -d > "$APP/ui.html" <<'B64'
 @UI@
 B64
@@ -89,5 +92,5 @@ echo "Done. Daybook is on your desktop and will open by itself every time you lo
 echo "Can't see it? It sits behind your windows. Open 'Daybook' from the app menu to bring it forward."
 '''
 w=lambda t:'\n'.join(t[i:i+76] for i in range(0,len(t),76))
-sh=sh.replace('@PY@',w(b(D+'src/daybook.py'))).replace('@HOSTS@',w(b(D+'src/focus_hosts.py'))).replace('@UI@',w(base64.b64encode(ui.encode()).decode())).replace('@ICON@',w(base64.b64encode(icon.encode()).decode()))
+sh=sh.replace('@PY@',w(b(D+'src/daybook.py'))).replace('@HOSTS@',w(b(D+'src/focus_hosts.py'))).replace('@NEWS@',w(b(D+'src/news.py'))).replace('@UI@',w(base64.b64encode(ui.encode()).decode())).replace('@ICON@',w(base64.b64encode(icon.encode()).decode()))
 open(D+'daybook-install.sh','w').write(sh)

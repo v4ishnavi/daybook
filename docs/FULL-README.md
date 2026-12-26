@@ -86,6 +86,31 @@ Good to know:
 
 Quitting Daybook or shutting down also unblocks the sites, except during the bedtime lock.
 
+### News on your break
+
+Click **Start my break** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The **News** button opens it at other times, but not during focus.
+
+| To do this | Click |
+| --- | --- |
+| Open the full post | **Read more** |
+| Keep one for later | **Save for later**. It moves to Random thoughts |
+| Clear the list | **Mark all as read** |
+
+New points are added to the list until you clear them, and drop off after two weeks. They come from the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed, so [the Alan Turing Institute's](https://github.com/alan-turing-institute/ai-rss-feeds) is used.
+
+There is no AI in this: titles and summaries are the labs' own words, sorted into topics by keywords, so a post can land in the wrong topic or be missed. Nothing is fetched until the news opens, each feed is asked at most every 4 hours, and a feed that hasn't changed isn't downloaded again. To change the sources, topics or number of points, edit the top of `src/news.py`.
+
+**To use your own news doc instead,** for example one that an AI assistant adds to on a schedule:
+
+1. Make a new Google Doc just for news. Click **Share** and set **Anyone with the link** to **Viewer**. Don't use the doc your days go to, because that one is private.
+2. Have one line added per story, in this shape. The topic is `safety`, `science` or `math`:
+   ```
+   safety | 2026-12-26 | METR | Title of the story | One sentence on what it means. | https://link
+   ```
+3. In the news, click **News from a Google Doc**, paste the doc's link and click **Save**.
+
+Daybook only reads this doc, at most every 15 minutes. If nothing is added to it for a day, the labs' feeds take over until it changes again.
+
 ### Bedtime lock
 
 After 1 am, the sleep screen has a **Lock distractions for 10 min** button. It shows the same pop-up and quote as deep focus, then blocks the same sites for 10 minutes. There is no way to stop it early: double-clicking does nothing, and quitting Daybook doesn't end it. Shutting down the computer does.
@@ -130,10 +155,11 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | --- | --- |
 | `src/ui.html` | The whole board: layout, colours, timers, insights. Plain HTML, CSS and JavaScript |
 | `src/daybook.py` | The desktop window (GTK and WebKit). It keeps the board behind your other windows, saves your entries, and sends notifications |
+| `src/news.py` | Fetches the news, sorts it into topics and remembers it |
 | `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
 
-The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. Your entries only leave your computer if you connect a Google Doc.
+The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. The only thing Daybook fetches is the news. Your entries only leave your computer if you connect a Google Doc.
 
 Your entries are saved as plain JSON files in `~/.local/share/daybook/data`. Copy that folder to back them up.
 
