@@ -86,30 +86,67 @@ Good to know:
 
 Quitting Daybook or shutting down also unblocks the sites, except during the bedtime lock.
 
-### News on your break
+### What's new today?
 
-When a focus session ends, click **What's new today?** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The same button is on the board, under **Study music**, for any other time except during focus.
+The **What's new today?** button opens a page of news in four columns: AI safety, AI for science, AI for maths and AI policy. It is on the board under **Study music**, and in the pop-up at the end of a focus session. It is switched off during focus, and the page closes by itself when your break ends.
+
+![The news page](news.png)
 
 | To do this | Click |
 | --- | --- |
-| See a simple explanation and the link | **Read more**. Stories from the labs' feeds have no explanation, so this opens the post |
-| Keep one for later | **Save for later**. The title, excerpt, explanation and link move to Random thoughts |
+| See a simple explanation and the link | **Read more**. If a story has no explanation, this opens the post |
+| Keep a story for later | **Save for later**. The title, source, excerpt, explanation and link move to Random thoughts |
 | Clear the list | **Mark all as read** |
 
-New points are added to the list until you clear them, and drop off after two weeks. They come from the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed, so [the Alan Turing Institute's](https://github.com/alan-turing-institute/ai-rss-feeds) is used.
+New stories are added to the list until you clear them. Each column scrolls, holds up to 30 stories, and drops them after two weeks.
 
-There is no AI in this: titles and summaries are the labs' own words, sorted into topics by keywords, so a post can land in the wrong topic or be missed. Nothing is fetched until the news opens, each feed is asked at most every 4 hours, and a feed that hasn't changed isn't downloaded again. To change the sources, topics or number of points, edit the top of `src/news.py`.
+#### Where the news comes from
 
-**To use your own news doc instead,** for example one that an AI assistant adds to on a schedule:
+Out of the box, it reads the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed of their own, so it uses the ones made by [the Alan Turing Institute](https://github.com/alan-turing-institute/ai-rss-feeds).
+
+- **No AI and no key.** Titles and summaries are the labs' own words, so these stories have no simple explanation. They are sorted into topics by keywords, so one can land in the wrong column or be missed.
+- **Up to 3 new stories per topic** each time it looks, and at most 2 from the same lab.
+- **Light on your connection.** Nothing is fetched until you open the news. Each feed is asked at most every 4 hours, and one that hasn't changed isn't downloaded again.
+- **If a source fails,** its name shows at the bottom of the page. The others still work.
+
+To change the sources, topics or number of stories, edit the top of `src/news.py`.
+
+#### Use your own Google Doc
+
+You can fill the page from a Google Doc instead, for example one that a scheduled ChatGPT task adds to. No API or script is needed.
 
 1. Make a new Google Doc just for news. Click **Share** and set **Anyone with the link** to **Viewer**. Don't use the doc your days go to, because that one is private.
-2. Have one line added per story, in this shape. The category is `safety`, `science` or `math`, and the date looks like `2026-12-26`. Keep each story on one line, and don't use `|` inside the text:
+2. Have one line added per story, in this order:
    ```
    Category | Date | Source | Title | Original excerpt | Simple explanation | URL
    ```
 3. In the news, click **News from a Google Doc**, paste the doc's link and click **Save**.
 
-Daybook only reads this doc, at most every 15 minutes. If nothing is added to it for a day, the labs' feeds take over until it changes again.
+Lines that don't fit are skipped, so check that:
+
+- The category contains `safety`, `science`, `math` or `policy`.
+- The date looks like `2026-12-26`.
+- Each story is on one line of plain text, not in a table, with no `|` inside the text.
+- The URL starts with `https://`.
+
+<details>
+<summary>A prompt for a scheduled ChatGPT task</summary>
+
+Connect Google Drive in ChatGPT first, and run the task once by hand to check that it really writes to the doc.
+
+```
+Search for news from the last 24 hours on AI safety, AI for science, AI for maths and AI policy. Prefer original posts from labs, research groups, governments and regulators. Pick at most 3 per topic, and skip any link already in the doc.
+
+Add them to the end of this Google Doc: [LINK]
+One line per story, plain text, not a table, exactly like this:
+Category | Date | Source | Title | Original excerpt | Simple explanation | URL
+
+Category is safety, science, math or policy. Date looks like 2026-12-26. Original excerpt is one or two short sentences from the post. Simple explanation is 2 or 3 sentences in plain words on what it means. URL is the full link. Never use the | character or a line break inside a story. Don't change existing lines. If there is nothing new, add nothing.
+```
+
+</details>
+
+Daybook only reads this doc, at most every 15 minutes. While the doc is in use, the labs' feeds are paused so you don't get the same story twice. If it goes a day without changes, they take over until it changes again. To disconnect it, clear the link and click **Save**.
 
 ### Bedtime lock
 
@@ -159,7 +196,7 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
 
-The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. The only thing Daybook fetches is the news. Your entries only leave your computer if you connect a Google Doc.
+The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. The news is the only thing Daybook fetches by itself, and only when you open it. Your entries only leave your computer if you connect a Google Doc.
 
 Your entries are saved as plain JSON files in `~/.local/share/daybook/data`. Copy that folder to back them up.
 

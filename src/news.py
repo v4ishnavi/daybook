@@ -41,6 +41,8 @@ TOPICS = (
     ("math", re.compile(r"(?<!after)math(s|ematic\w*)?\b|theorem|olympiad|autoformali|\bproofs\b|erd[őo]s", re.I)),
     ("science", re.compile(r"(?<!computer )(?<!data )\bscience\b|scientific|scientist|biolog|bioscien|chemi(?:cal|stry)|physics|protein|"
                            r"molecul|genom|drug discovery|new materials|climate|weather|astronom|neuroscien|quantum (?!-?safe)|medicine", re.I)),
+    ("policy", re.compile(r"\bpolicy\b(?! (?:gradient|optimi|learning|network|model))|policymak|regulat(?:ion|or|ing)|legislat|governance|"
+                          r"global affairs|executive order|\bgovernments?\b|congress|parliament|prime minister|white house|export control|\bAI act\b|\blaws?\b(?<!scaling laws)(?<!scaling law)", re.I)),
     ("safety", re.compile(r"\bsafe(?:ty|guard\w*|r)\b|alignment|misalign|monitorab|oversight|interpretab|red.?team|jailbreak|refusal|"
                           r"catastroph|reward hack|decepti|evaluators|constitution|risk report|\bmisuse", re.I)),
 )

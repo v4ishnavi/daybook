@@ -25,7 +25,7 @@ Done! It opens by itself every time you log in. 🎉
 | --- | --- |
 | 🧾 **Receipt** | Write down all 24 hours. Your memory lies, the receipt doesn't. |
 | 🍅 **Deep focus** | 50 minutes on, 10 minutes off. Instagram, YouTube, Netflix and friends are blocked. It rings when time's up, and **+10 minutes** buys you more. |
-| 🗞️ **News** | Click **What's new today?** for a few points on AI safety, AI for science and AI for maths, with links. |
+| 🗞️ **What's new today?** | A few points on AI safety, AI for science, AI for maths and AI policy, straight from the labs or from your own Google Doc. Off limits during focus. |
 | 🎧 **Study music** | One click, one lofi video. It still plays while YouTube is blocked. |
 | ✅ **To-dos** | Type to add, tick when done, press **×** to delete. |
 | 📅 **Calendar** | Exercise fills half the circle, your receipt fills the other half. Miss a day and it shouts **YOU CAN'T MISS 2 DAYS!** |
@@ -53,6 +53,12 @@ A little pep talk before it blocks all distracting websites for a session of dee
 
 ![The deep focus pop-up, with a quote and a button to restart Firefox](docs/focus.png)
 
+### 🗞️ What's new today?
+
+Break-time news in four columns. **Read more** explains it simply, **Save for later** sends it to your random thoughts, and **Mark all as read** clears the lot.
+
+![The news page, with columns for AI safety, AI for science, AI for maths and AI policy](docs/news.png)
+
 ### 🌙 Bedtime
 
 It is not asking. Hit **Lock distractions for 10 min** and the scrolling stops, no take-backs.
@@ -65,7 +71,7 @@ It is not asking. Hit **Lock distractions for 10 min** and the scrolling stops, 
 
 1. Click **Deep focus** and type your password in Ubuntu's box.
 2. Work. All distracting websites are inaccessible. 
-3. 🔔 Ding! Take your break, or grab **10 more minutes**.
+3. 🔔 Ding! Take your break, see **What's new today?**, or grab **10 more minutes**.
 4. Double-click to stop. Quitting before 2 sessions? You have to write down why. 👀
 
 > [!TIP]
