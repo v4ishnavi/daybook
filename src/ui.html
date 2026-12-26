@@ -210,7 +210,7 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #news .top{display:flex;align-items:center;gap:14px}
 #news .top h2{font-size:26px;font-weight:800;margin-right:auto}
 #nleft{font-weight:600;font-variant-numeric:tabular-nums}
-#ncols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#ncols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));grid-template-rows:minmax(0,1fr);gap:16px;overflow-x:auto;scrollbar-width:thin}
 #ncols .card{overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin}
 #ncols h2{font-size:20px;margin-bottom:8px}
 #ncols ul{list-style:none;padding:0}
@@ -236,6 +236,7 @@ body:not([data-phase=sleep]) #ncols>.card:nth-child(1){--card:#f9c6d9;--line:#dd
 body:not([data-phase=sleep]) #ncols>.card:nth-child(2){--card:#bfe6ee;--line:#8cc3cf;--soft:#36606b;--ink:#0f3038;--accent:#1c6779}
 body:not([data-phase=sleep]) #ncols>.card:nth-child(3){--card:#fcebaa;--line:#dcc56b;--soft:#6e5c1c;--ink:#3a2f08;--accent:#7d610a}
 body:not([data-phase=sleep]) #ncols>.card:nth-child(4){--card:#d6c8f5;--line:#b09cdc;--soft:#574880;--ink:#271a45;--accent:#6a4bb0}
+body:not([data-phase=sleep]) #ncols>.card:nth-child(5){--card:#cdeab8;--line:#9cc583;--soft:#46632f;--ink:#1b2e0e;--accent:#3a681d}
 body:not([data-phase=sleep]) #check{--card:#bcd7f7;--line:#8fb3dd;--soft:#3f5878;--ink:#14263d;--accent:#2f629e;--on:#fff}
 body:not([data-phase=sleep]) #goals{--card:#d6c8f5;--line:#b09cdc;--soft:#574880;--ink:#271a45;--accent:#6a4bb0;--on:#fff}
 body:not([data-phase=sleep]) #vision{--ground:#ffe6d5;--card:#ffd3b5;--line:#e0a57c;--soft:#7a4a28;--ink:#3d200c;--accent:#a8521c;--on:#fff}
@@ -640,7 +641,7 @@ $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
 
 /* ---------- news: "What's new today?" when a session ends, there or on the board. The fetching lives in news.py ---------- */
-const NEWS=[['safety','AI safety'],['science','AI for science'],['math','AI for maths'],['policy','AI policy']];
+const NEWS=[['safety','AI safety'],['science','AI for science'],['math','AI for maths'],['policy','AI policy'],['blog','LessWrong & blogs']];
 let newsBack=false;                         // send the board back down after the news
 const newsOpen=()=>$('news').classList.contains('show');
 function dayOf(s){const d=new Date(s*1000),n=Math.round((new Date(now()).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);

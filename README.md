@@ -55,9 +55,9 @@ A little pep talk before it blocks all distracting websites for a session of dee
 
 ### 🗞️ What's new today?
 
-Break-time news in four columns. **Read more** explains it simply, **Save for later** sends it to your random thoughts, the tick box removes it, **Refresh** looks for more, and **Mark all as read** clears the lot.
+Break-time news in five columns: AI safety, science, maths, policy, and LessWrong & blogs. **Read more** explains it simply, **Save for later** sends it to your random thoughts, the tick box removes it, **Refresh** looks for more, and **Mark all as read** clears the lot.
 
-![The news page, with columns for AI safety, AI for science, AI for maths and AI policy](docs/news.png)
+![The news page, with columns by topic](docs/news.png)
 
 ### 🌙 Bedtime
 

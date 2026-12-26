@@ -88,7 +88,7 @@ Quitting Daybook or shutting down also unblocks the sites, except during the bed
 
 ### What's new today?
 
-The **What's new today?** button opens a page of news in four columns: AI safety, AI for science, AI for maths and AI policy. It is on the board under **Study music**, and in the pop-up at the end of a focus session. It is switched off during focus, and the page closes by itself when your break ends.
+The **What's new today?** button opens a page of news in five columns: AI safety, AI for science, AI for maths, AI policy, and LessWrong & blogs. It is on the board under **Study music**, and in the pop-up at the end of a focus session. It is switched off during focus, and the page closes by itself when your break ends.
 
 ![The news page](news.png)
 
@@ -100,14 +100,14 @@ The **What's new today?** button opens a page of news in four columns: AI safety
 | Remove one story | The tick box at its top right |
 | Clear the list | **Mark all as read** |
 
-New stories are added to the list until you clear them. Each column scrolls, and drops stories after two weeks. Anything you ticked, saved or marked as read stays gone, even if the same link is added again.
+New stories are added to the list until you clear them. Each column scrolls and drops stories after two weeks. In a small window, scroll sideways to reach the last one. Anything you ticked, saved or marked as read stays gone, even if the same link is added again.
 
 #### Where the news comes from
 
-Out of the box, it reads the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed of their own, so it uses the ones made by [the Alan Turing Institute](https://github.com/alan-turing-institute/ai-rss-feeds).
+Out of the box, it reads the feeds of METR, Anthropic, OpenAI, Google DeepMind, Google Research, Microsoft Research, the UK AI Security Institute, Epoch AI, Mistral and NVIDIA. The LessWrong & blogs column reads the Alignment Forum, LessWrong, Redwood Research, the AI Futures Project, Zvi Mowshowitz and Import AI. From LessWrong it only takes frontpage posts about AI with at least 75 karma. New arXiv papers fill in when there is little maths news. Anthropic and the UK institute have no feed of their own, so it uses the ones made by [the Alan Turing Institute](https://github.com/alan-turing-institute/ai-rss-feeds).
 
-- **No AI and no key.** Titles and summaries are the labs' own words, so these stories have no simple explanation. They are sorted into topics by keywords, so one can land in the wrong column or be missed.
-- **Up to 3 new stories per topic** each time it looks, and at most 2 from the same lab.
+- **No AI and no key.** Titles and summaries are the authors' own words, so these stories have no simple explanation. Labs' posts are sorted into topics by keywords, so one can land in the wrong column or be missed.
+- **Up to 3 new stories per topic** each time it looks, and at most 2 from the same source.
 - **Light on your connection.** Nothing is fetched until you open the news. Each feed is asked at most every 4 hours, or every 5 minutes if you click **Refresh**, and one that hasn't changed isn't downloaded again.
 - **If a source fails,** its name shows at the bottom of the page. The others still work.
 
@@ -126,7 +126,7 @@ You can fill the page from a Google Doc instead, for example one that a schedule
 
 Lines that don't fit are skipped, so check that:
 
-- The category contains `safety`, `science`, `math` or `policy`.
+- The category contains `safety`, `science`, `math`, `policy` or `blog`.
 - The date looks like `2026-12-26`.
 - Each story is on one line of plain text, not in a table, with no `|` inside the text.
 - The URL starts with `https://`.
@@ -148,7 +148,59 @@ Category is safety, science, math or policy. Date looks like 2026-12-26. Origina
 
 </details>
 
-Daybook only reads this doc and never changes it. It looks at most every 15 minutes, or straight away when you click **Refresh**. What you have read is remembered on your computer, so nothing needs to be deleted from the doc. While the doc is in use, the labs' feeds are paused so you don't get the same story twice. If it goes a day without changes, they take over until it changes again. To disconnect it, clear the link and click **Save**.
+<details>
+<summary>Add LessWrong and blogs to that prompt</summary>
+
+Paste this under the prompt above, and fill in the two links under "My taste".
+
+```
+ALSO ADD A FIFTH SECTION: LessWrong, the Alignment Forum and independent AI blogs.
+The rules above still hold (same doc, same line format, skip links already in the doc), except where this section says otherwise. For these lines, Category is always: blog
+
+Look back 7 days, not 24 hours, because good essays take a few days to surface. Pick 0 to 3. Zero is a good answer: never add something just to fill the section.
+
+Where to look
+- LessWrong (frontpage and curated) and the Alignment Forum
+- Redwood Research, AI Futures Project, METR, Epoch AI, Anthropic's Alignment Science blog
+- Zvi Mowshowitz, Import AI, Dwarkesh Patel, Helen Toner, Anton Leicht
+- Anyone else, however unknown, if the piece is good enough. Follow links from the posts above to find them.
+
+How to choose
+Open and read each candidate before judging it. Never judge from a title, a search snippet or someone else's summary. If you can't open it, leave it out. Then ask: would a sharp, busy researcher send this to a friend and say "read this one"? Pick it only if it does at least one of these well:
+- makes a specific claim that could turn out to be wrong, and argues for it
+- shows a new result, experiment or dataset, and is honest about its limits
+- gives a way of thinking that will still be useful in a year
+- disagrees strongly with a popular view, including the usual LessWrong view, after stating that view fairly
+- explains something hard more clearly than anything before it
+
+Between two good ones, prefer the original over the commentary, the concrete over the sweeping, and the surprising over the agreeable. Karma and comments are hints, not proof: a quiet post can win and a popular one can lose.
+
+Leave out
+- link roundups and weekly digests, unless one part is an original argument worth reading alone. If so, say which part in the explanation
+- launch posts, funding, job ads, event notices, course and fellowship announcements
+- hot takes on this week's drama, vague doom or hype, and posts about the community itself
+- long posts with one small idea, and text that reads as if AI wrote it
+- anything on LessWrong that isn't about AI
+- a story already in another section today, or the same piece posted on a second site. Link to the original
+
+Across the picks: at most one per author, and don't choose three that argue the same thing. If you can, include one technical piece and one about strategy or ideas.
+
+How to fill in the line
+- Source: the author, then the site, like: Jane Doe, LessWrong. Keep it under 40 characters
+- Date: the day the post was published
+- Original excerpt: the one or two short sentences that carry the main claim, copied word for word. Not the introduction
+- Simple explanation: 3 or 4 plain sentences: what it claims, the best reason to believe it, the strongest objection or weak spot, and who should read it. Explain any jargon. No praise words like "fascinating" or "must-read"
+
+My taste (use this to break ties)
+- More like: [PASTE 2 OR 3 LINKS TO POSTS YOU LOVED]
+- Less like: [PASTE 1 OR 2 LINKS TO POSTS THAT BORED YOU]
+
+Before writing, look at your picks once more and drop any you wouldn't defend.
+```
+
+</details>
+
+Daybook only reads this doc and never changes it. It looks at most every 15 minutes, or straight away when you click **Refresh**. What you have read is remembered on your computer, so nothing needs to be deleted from the doc. While the doc is in use, the built-in feeds are paused so you don't get the same story twice. If it goes a day without changes, they take over until it changes again. To disconnect it, clear the link and click **Save**.
 
 ### Bedtime lock
 

@@ -1,6 +1,6 @@
-"""The news for your breaks: a few points on each topic, from the feeds that labs publish themselves.
+"""The news for your breaks: a few points on each topic, from the feeds that labs and bloggers publish themselves.
 
-No AI, no key and no server. Each point is the lab's own title and first sentence. To stay light and clear of rate
+No AI, no key and no server. Each point is the post's own title and first sentence. To stay light and clear of rate
 limits, nothing is fetched until you open the news, each feed is asked at most every few hours, and a feed that
 hasn't changed isn't downloaded again."""
 import calendar, concurrent.futures, email.utils, html, re, time, urllib.error, urllib.parse, urllib.request, zlib
@@ -29,7 +29,17 @@ FEEDS = (
     ("Epoch AI", "https://epoch.ai/atom.xml", None),
     ("Mistral", "https://mistral.ai/rss.xml", None),
     ("NVIDIA", "https://blogs.nvidia.com/feed/", None),
+    # Blogs and forums. "blog" keeps every post in that column, whatever its words are
+    ("Alignment Forum", "https://www.alignmentforum.org/feed.xml", "blog"),
+    ("LessWrong", "https://www.lesswrong.com/feed.xml?view=frontpage&karmaThreshold=75", "blog"),  # raise the number for fewer, better liked posts
+    ("Redwood Research", "https://blog.redwoodresearch.org/feed", "blog"),
+    ("AI Futures Project", "https://blog.aifutures.org/feed", "blog"),
+    ("Zvi Mowshowitz", "https://thezvi.substack.com/feed", "blog"),
+    ("Import AI", "https://importai.substack.com/feed", "blog"),
 )
+# LessWrong covers much more than AI and its feed has no labels, so a post must mention AI this often to count.
+ABOUT_AI = re.compile(r"\bAIs?\b|\bAGI\b|\bLLMs?\b|language models?|misalign|interpretab", re.I)
+MENTIONS = 5
 # Labs rarely post about maths, so new papers fill the gap. Only asked when there are too few posts.
 ARXIV = ("arXiv", "https://export.arxiv.org/api/query?" + urllib.parse.urlencode({
     "search_query": 'cat:math.* AND (abs:"language models" OR abs:"AI for mathematics" OR abs:autoformalization)',
@@ -47,6 +57,7 @@ TOPICS = (
     ("safety", re.compile(r"\bsafe(?:ty|guard\w*|r)\b|alignment|misalign|monitorab|oversight|interpretab|red.?team|jailbreak|refusal|"
                           r"catastroph|reward hack|decepti|evaluators|constitution|risk report|\bmisuse", re.I)),
 )
+NAMES = [name for name, _ in TOPICS] + ["blog"]  # a column each. Blogs go by where a post is from, not by its words
 
 
 def plain(text):
@@ -108,7 +119,8 @@ def parse(chunks, org, since):
                 about = got.get("description") or got.get("summary") or ""
                 if not plain(about) or plain(about) in map(str.strip, labels):  # empty, or only repeats a label
                     about = opening(got.get("encoded") or got.get("content"))
-                if date >= since and got.get("title") and url.startswith("https://"):
+                off_topic = org == "LessWrong" and len(ABOUT_AI.findall(got.get("title", "") + " " + plain(about))) < MENTIONS
+                if date >= since and got.get("title") and url.startswith("https://") and not off_topic:
                     posts.append({"org": org, "title": plain(got["title"]), "url": url, "date": date,
                                   "about": first_sentence(about), "labels": " | ".join(labels)})
                 node.clear()
@@ -154,6 +166,8 @@ def update(feed, old, now, force=False):
 
 
 def topic_of(post, default):
+    if default == "blog":
+        return default
     for text in (post["title"] + " | " + post["labels"], post["about"]):
         for name, words in TOPICS:
             if words.search(text):
@@ -177,14 +191,19 @@ def page_summary(url):
     return ""
 
 
+def heading(post):
+    """Blogs post the same piece in several places, so links alone don't show that two are the same."""
+    return re.sub(r"\W+", " ", post["title"].lower()).strip()
+
+
 def choose(feeds, topic, now):
     posts, seen, count = [], set(), {}
     for org, url, default in FEEDS + (ARXIV,):
         posts += [p for p in feeds.get(url, {}).get("posts", []) if topic_of(p, default) == topic and p["date"] >= now - DAYS * 86400]
     out = []
     for p in sorted(posts, key=lambda p: (p["org"] == "arXiv", -p["date"])):  # papers only fill what is left
-        if p["url"] not in seen and (count.get(p["org"], 0) < PER_ORG or p["org"] == "arXiv") and len(out) < POINTS:
-            seen.add(p["url"])
+        if not seen & {p["url"], heading(p)} and (count.get(p["org"], 0) < PER_ORG or p["org"] == "arXiv") and len(out) < POINTS:
+            seen |= {p["url"], heading(p)}
             count[p["org"]] = count.get(p["org"], 0) + 1
             out.append(p)
     return sorted(out, key=lambda p: -p["date"])
@@ -208,7 +227,7 @@ def parse_doc(text, now):
         if len(parts) < 6:
             continue
         topic, url = parts[0].lower(), re.search(r"https://[^\s|<>\"]+", parts[-1])
-        topic = next((name for name, _ in TOPICS if name in topic), None)
+        topic = next((name for name in NAMES if name in topic), None)
         if not (topic and parts[3] and url):
             continue
         url = url.group()
@@ -255,7 +274,7 @@ def digest(memory, now=None, doc="", force=False):
             feeds.update(zip((f[1] for f in FEEDS), pool.map(lambda f: update(f, feeds.get(f[1], {}), now, force), FEEDS)))
             if sum(p["org"] != "arXiv" for p in choose(feeds, "math", now)) < POINTS:
                 feeds[ARXIV[1]] = update(ARXIV, feeds.get(ARXIV[1], {}), now, force)
-            picked = [dict(p, topic=name) for name, _ in TOPICS for p in choose(feeds, name, now)]
+            picked = [dict(p, topic=name) for name in NAMES for p in choose(feeds, name, now)]
             bare = [p["url"] for p in picked if not p["about"]]
             for url, note in zip(bare, pool.map(lambda u: notes[u] if u in notes else page_summary(u), bare)):
                 if note is not None:
@@ -263,7 +282,10 @@ def digest(memory, now=None, doc="", force=False):
         fresh += [dict(p, about=p["about"] or notes.get(p["url"], "")) for p in picked]
         missing += [org for org, url, _ in FEEDS if not feeds[url].get("ok")]
     known = {same(p["url"]): p for p in memory.get("list", [])}
-    for p in reversed(fresh):  # the newest version of a story wins, but one without a date keeps the day it was first seen
+    links = {heading(p): same(p["url"]) for p in known.values()}
+    for p in sorted(reversed(fresh), key=lambda p: p["topic"] == "blog"):  # the newest version of a story wins, but one without a date keeps the day it was first seen
+        if links.setdefault(heading(p), same(p["url"])) != same(p["url"]) and p["topic"] == "blog":
+            continue  # the same piece, posted somewhere else as well
         old = known.get(same(p["url"]), {})
         known[same(p["url"])] = dict(p, date=p["date"] or old.get("date") or now, more=p.get("more") or old.get("more", ""))
     items, count = [], {}
