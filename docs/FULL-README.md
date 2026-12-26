@@ -88,7 +88,7 @@ Quitting Daybook or shutting down also unblocks the sites, except during the bed
 
 ### News on your break
 
-When a focus session ends, click **What's new today?** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The **News** button opens it at other times, but not during focus.
+When a focus session ends, click **What's new today?** and the news opens: a few points each on AI safety, AI for science and AI for maths. It closes when the break ends. The same button is on the board, under **Study music**, for any other time except during focus.
 
 | To do this | Click |
 | --- | --- |

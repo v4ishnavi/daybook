@@ -25,7 +25,7 @@ Done! It opens by itself every time you log in. 🎉
 | --- | --- |
 | 🧾 **Receipt** | Write down all 24 hours. Your memory lies, the receipt doesn't. |
 | 🍅 **Deep focus** | 50 minutes on, 10 minutes off. Instagram, YouTube, Netflix and friends are blocked. It rings when time's up, and **+10 minutes** buys you more. |
-| 🗞️ **News** | Click **What's new today?** on your break: a few points on AI safety, AI for science and AI for maths, with links. |
+| 🗞️ **News** | Click **What's new today?** for a few points on AI safety, AI for science and AI for maths, with links. |
 | 🎧 **Study music** | One click, one lofi video. It still plays while YouTube is blocked. |
 | ✅ **To-dos** | Type to add, tick when done, press **×** to delete. |
 | 📅 **Calendar** | Exercise fills half the circle, your receipt fills the other half. Miss a day and it shouts **YOU CAN'T MISS 2 DAYS!** |

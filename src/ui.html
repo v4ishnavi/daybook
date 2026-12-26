@@ -221,11 +221,11 @@ body[data-phase=sleep] #vision img{filter:brightness(.6) sepia(1) hue-rotate(190
 #nfoot{display:flex;align-items:center;gap:14px;min-height:30px}#nstat{flex:1}
 #nform{display:flex;gap:10px;flex:2}#nform[hidden]{display:none}#nurl{flex:1;border-bottom:2px solid var(--line)}#nurl:focus{border-color:var(--accent)}
 #ndoc{font-size:14px;color:var(--soft);text-decoration:underline}
-#ins,#newsb{min-height:42px;border:2px solid var(--accent);border-radius:12px;padding:0 12px;font-weight:700;font-size:16px}
-#newsb:hover:not(:disabled){background:var(--card)}#newsb:disabled{opacity:.4;cursor:default}
+#ins{min-height:42px;border:2px solid var(--accent);border-radius:12px;padding:0 12px;font-weight:700;font-size:16px}
+#tools #newsb{font-size:14px;letter-spacing:-.01em}#tools #newsb:disabled{opacity:.4;cursor:default;background:none}
 
 /* a colour for everything, until bedtime */
-body:not([data-phase=sleep]) #newsb{border-color:#b5e3ee;color:#b5e3ee}
+body:not([data-phase=sleep]) #newsb{--accent:#f9c6d9}
 body:not([data-phase=sleep]) #ncols>.card:nth-child(1){--card:#f9c6d9;--line:#dd97b2;--soft:#7d3f58;--ink:#3f1427;--accent:#a83a68}
 body:not([data-phase=sleep]) #ncols>.card:nth-child(2){--card:#bfe6ee;--line:#8cc3cf;--soft:#36606b;--ink:#0f3038;--accent:#1c6779}
 body:not([data-phase=sleep]) #ncols>.card:nth-child(3){--card:#fcebaa;--line:#dcc56b;--soft:#6e5c1c;--ink:#3a2f08;--accent:#7d610a}
@@ -300,13 +300,13 @@ body[data-phase=sleep] #nag{display:block}
   <main id="board">
     <section id="cal">
       <div id="now"><div><div id="clock"></div><div id="date"></div></div>
-        <div id="tools"><button id="focus">Deep focus</button><button id="music">Study music</button><p id="fnote" role="status"></p><button id="more" hidden title="Add 10 minutes to this session">+10 minutes</button></div></div>
+        <div id="tools"><button id="focus">Deep focus</button><button id="music">Study music</button><button id="newsb">What's new today?</button><p id="fnote" role="status"></p><button id="more" hidden title="Add 10 minutes to this session">+10 minutes</button></div></div>
       <div id="nag">GO TO SLEEP DUMMY</div>
       <div id="mhead"><h2></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div>
       <div id="grid"></div>
       <div id="legend"><span><i class="ex"></i>Exercised</span><span><i class="sh"></i>Sheet filled</span><span><i class="ex sh"></i>Both</span></div>
       <div id="miss" hidden>YOU CAN'T MISS 2 DAYS!</div>
-      <div id="acts"><button id="open"></button><button id="newsb">News</button><button id="ins">Insights</button></div>
+      <div id="acts"><button id="open"></button><button id="ins">Insights</button></div>
     </section>
     <div class="col">
     <section id="check" class="card">
@@ -632,7 +632,7 @@ function closeInsights(){$('insights').classList.remove('show');$('board').inert
 $('ins').onclick=openInsights;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('insights').classList.contains('show'))closeInsights()});
 
-/* ---------- news: "What's new today?" when a session ends, or the News button. The fetching lives in news.py ---------- */
+/* ---------- news: "What's new today?" when a session ends, there or on the board. The fetching lives in news.py ---------- */
 const NEWS=[['safety','AI safety'],['science','AI for science'],['math','AI for maths']];
 let newsBack=false;                         // send the board back down after the news
 const newsOpen=()=>$('news').classList.contains('show');
