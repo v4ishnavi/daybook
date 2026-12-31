@@ -18,7 +18,7 @@ for v in ("4.1", "4.0"):
         break
     except ValueError:
         pass
-from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2
+from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, WebKit2
 
 import news
 
@@ -535,7 +535,7 @@ class Daybook(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         self.win = None
-        self.front = False
+        self.above = False  # held in front of everything, only while a pop-up needs you
         self.geo_timer = 0
         self.screen_timer = 0
         self.reading = threading.Lock()
@@ -551,15 +551,15 @@ class Daybook(Gtk.Application):
         """Clicking any reminder lands here."""
         if self.win is None:
             self.build()
-        self.set_front(True)
+        self.raise_board()
 
     def do_activate(self):
         if self.win is None:
             self.build()
             if "--background" not in sys.argv:  # you opened it, rather than your computer at login
-                self.set_front(True)
-        else:  # opened again from the app menu or a shortcut: toggle it
-            self.set_front(not self.front)
+                self.raise_board()
+        else:  # opened again from the app menu or the dock
+            self.raise_board()
 
     def build(self):
         os.makedirs(DATA, mode=0o700, exist_ok=True)
@@ -573,8 +573,6 @@ class Daybook(Gtk.Application):
 
         win = self.win = Gtk.ApplicationWindow(application=self, title="Daybook")
         win.set_decorated(False)
-        win.set_skip_taskbar_hint(True)
-        win.set_skip_pager_hint(True)
         win.stick()
         win.set_app_paintable(True)
         visual = win.get_screen().get_rgba_visual()
@@ -616,7 +614,11 @@ class Daybook(Gtk.Application):
         win.set_size_request(min(900, w), min(600, h))
         win.set_default_size(w, h)
         win.move(x, y)
-        win.set_keep_below(True)
+        if "--background" in sys.argv:
+            win.set_focus_on_map(False)
+            win.set_keep_below(True)
+            GLib.timeout_add(1000, self.settle_behind)
+        win.connect("notify::is-active", lambda *_: self.tell("setFront", win.is_active()))
         win.connect("configure-event", self.on_configure)
         view.connect("size-allocate", self.on_size)
         view.connect("load-changed", lambda *_: self.tell("setFull", self.full))
@@ -659,9 +661,9 @@ class Daybook(Gtk.Application):
 
     def pop(self, name, value, auto=False):
         """Shows a pop-up in front of other windows. back: send the board back down once it is answered."""
-        back = not self.front
+        back = not self.win.is_active()
         if back:
-            self.set_front(True)
+            self.hold_front()
         self.tell(name, dict(value, back=back, auto=auto))
 
     def ring(self):
@@ -758,7 +760,7 @@ class Daybook(Gtk.Application):
         if not self.win.get_visible():
             return False
         if self.focus.phase in ("starting", "focus", "break", "lock"):
-            self.set_front(False)
+            self.release()
             self.win.hide()
             self.notify("Daybook is hidden", "Your timer is still running. Open Daybook to see it.")
         else:
@@ -766,17 +768,36 @@ class Daybook(Gtk.Application):
             self.quit()
         return False
 
-    def set_front(self, value):
-        self.front = value
-        if value and not self.win.get_visible():
+    def raise_board(self):
+        """Brings the board up like any other app: windows you click next can cover it again."""
+        if not self.win.get_visible():
             self.on_screens()  # they may have changed while it was hidden
-        self.win.set_keep_below(not value)
-        self.win.set_keep_above(value)
-        if value:
-            self.win.present_with_time(Gtk.get_current_event_time())
-        elif self.win.get_window():
+        self.win.show()
+        self.win.present_with_time(GdkX11.x11_get_server_time(self.win.get_window()))
+
+    def hold_front(self):
+        """For pop-ups: stays above everything until it is answered."""
+        self.above = True
+        self.win.set_keep_above(True)
+        self.raise_board()
+
+    def release(self):
+        if self.above:
+            self.above = False
+            self.win.set_keep_above(False)
+
+    def settle_behind(self):
+        """At login the board starts under everything. From then on it is an ordinary window."""
+        self.win.set_keep_below(False)
+        if not self.above and not self.win.is_active():
             self.win.get_window().lower()
-        self.tell("setFront", value)
+        return False
+
+    def send_back(self):
+        """Puts the board behind your other windows, like a wallpaper. Click it, or its dock icon, to bring it up."""
+        self.release()
+        if self.win.get_window():
+            self.win.get_window().lower()
 
     def on_configure(self, *_):
         if self.geo_timer:
@@ -816,7 +837,7 @@ class Daybook(Gtk.Application):
         if kind == "save" and m["key"] in KEYS:
             write(m["key"], m["value"])
         elif kind == "front":
-            self.set_front(bool(m["value"]))
+            self.hold_front() if m["value"] else self.send_back()
         elif kind == "close":
             self.close_board()
         elif kind == "export":
@@ -828,14 +849,12 @@ class Daybook(Gtk.Application):
         elif kind == "notify":
             self.notify(m["title"], m["body"], m.get("urgent"))
         elif kind == "music" and m["url"].startswith("https://"):
-            if self.front:  # otherwise the browser would open behind the board
-                self.set_front(False)
+            self.release()  # otherwise the browser would open behind the board
             Gio.AppInfo.launch_default_for_uri(music_page(m["url"]), None)
         elif kind == "news":
             self.in_background(self.get_news, str(m.get("doc") or ""), bool(m.get("force")))
         elif kind == "open" and m["url"].startswith("https://"):
-            if self.front:
-                self.set_front(False)
+            self.release()
             Gio.AppInfo.launch_default_for_uri(m["url"], None)
         elif kind == "focus-start":
             self.focus.start(m.get("close"), m.get("mode", "pomodoro"))

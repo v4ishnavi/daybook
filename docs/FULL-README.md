@@ -23,8 +23,8 @@ That's it. It may ask for your password once, to install the parts of Ubuntu it 
 
 | To do this | Do this |
 | --- | --- |
-| Bring it to the front | Open "Daybook" from the app menu |
-| Close it | Click **Close** on the board. Reminders stop until you open it again. During focus it only hides, so your timer keeps going |
+| Bring it to the front | Click its icon in the dock, or press Alt+Tab. **Send to back** puts it behind your windows again |
+| Close it | Right-click its dock icon and choose **Quit**, or click **Close** on the board. Reminders stop until you open it again. During focus it only hides, so your timer keeps going |
 | Update it | Run the newest installer again. Your entries are kept |
 | Remove it | `bash daybook-install.sh --uninstall`. Your entries are kept |
 
@@ -194,7 +194,7 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | File | What it does |
 | --- | --- |
 | `src/ui.html` | The whole board: layout, colours, timers, insights. Plain HTML, CSS and JavaScript |
-| `src/daybook.py` | The desktop window (GTK and WebKit). It keeps the board behind your other windows, saves your entries, and sends notifications |
+| `src/daybook.py` | The desktop window (GTK and WebKit). It puts the board on the right screen, saves your entries, and sends notifications |
 | `src/news.py` | Fetches the news, sorts it into topics and remembers it |
 | `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
