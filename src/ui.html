@@ -303,7 +303,7 @@ body[data-phase=sleep] #nag{display:block}
 <body>
 <div id="app">
   <div id="grab"></div>
-  <div id="ctl"><button id="gdocb">Google Doc</button><button id="full">Make smaller</button><button id="front">Bring to front</button></div>
+  <div id="ctl"><button id="gdocb">Google Doc</button><button id="full">Make smaller</button><button id="front">Bring to front</button><button id="close">Close</button></div>
   <main id="board">
     <section id="cal">
       <div id="now"><div><div id="clock"></div><div id="date"></div></div>
@@ -838,6 +838,8 @@ $('quote').onclick=()=>{qi=(qi+1)%QUOTES.length;drawQuote()};
 let front=false;
 window.setFront=v=>{front=v;$('front').textContent=v?'Send to back':'Bring to front'};
 $('front').onclick=()=>post({type:'front',value:!front});
+window.closeBoard=()=>{flush();post({type:'close'})};
+$('close').onclick=closeBoard;
 let full=false;
 window.setFull=v=>{full=v;document.body.classList.toggle('full',v);$('full').textContent=v?'Make smaller':'Fill the desktop'};
 $('full').onclick=()=>post({type:'full',value:!full});

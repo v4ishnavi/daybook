@@ -24,6 +24,7 @@ That's it. It may ask for your password once, to install the parts of Ubuntu it 
 | To do this | Do this |
 | --- | --- |
 | Bring it to the front | Open "Daybook" from the app menu |
+| Close it | Click **Close** on the board. Reminders stop until you open it again. During focus it only hides, so your timer keeps going |
 | Update it | Run the newest installer again. Your entries are kept |
 | Remove it | `bash daybook-install.sh --uninstall`. Your entries are kept |
 

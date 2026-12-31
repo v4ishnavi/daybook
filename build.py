@@ -83,13 +83,13 @@ Terminal=false
 Categories=Utility;
 StartupWMClass=$ID
 EOF
-{ cat "$MENU"; echo "X-GNOME-Autostart-Delay=3"; } > "$AUTO"
+{ sed '/^Exec=/s/$/ --background/' "$MENU"; echo "X-GNOME-Autostart-Delay=3"; } > "$AUTO"
 
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   setsid /usr/bin/python3 "$APP/daybook.py" >/dev/null 2>&1 < /dev/null &
 fi
 echo "Done. Daybook is on your desktop and will open by itself every time you log in."
-echo "Can't see it? It sits behind your windows. Open 'Daybook' from the app menu to bring it forward."
+echo "Close it with the Close button. Open 'Daybook' from the app menu to start it again or bring it forward."
 '''
 w=lambda t:'\n'.join(t[i:i+76] for i in range(0,len(t),76))
 sh=sh.replace('@PY@',w(b(D+'src/daybook.py'))).replace('@HOSTS@',w(b(D+'src/focus_hosts.py'))).replace('@NEWS@',w(b(D+'src/news.py'))).replace('@UI@',w(base64.b64encode(ui.encode()).decode())).replace('@ICON@',w(base64.b64encode(icon.encode()).decode()))

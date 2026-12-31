@@ -556,6 +556,8 @@ class Daybook(Gtk.Application):
     def do_activate(self):
         if self.win is None:
             self.build()
+            if "--background" not in sys.argv:  # you opened it, rather than your computer at login
+                self.set_front(True)
         else:  # opened again from the app menu or a shortcut: toggle it
             self.set_front(not self.front)
 
@@ -595,6 +597,7 @@ class Daybook(Gtk.Application):
             uri += "?now=" + os.environ["DAYBOOK_NOW"]
         view.load_uri(uri)
         win.add(view)
+        win.connect("delete-event", self.on_delete)
 
         display = Gdk.Display.get_default()
         own, self.docked = find_screens(display)
@@ -630,6 +633,8 @@ class Daybook(Gtk.Application):
 
     def settle(self):
         self.screen_timer = 0
+        if not self.win.get_visible():
+            return False
         own, docked = find_screens(Gdk.Display.get_default())
         if docked != self.docked:
             self.docked = docked
@@ -740,10 +745,31 @@ class Daybook(Gtk.Application):
         self.on_configure()
 
     def restart(self):
-        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--background"])
+
+    def on_delete(self, *_):
+        """Alt+F4 and the like: the board saves what you just typed, then asks to close."""
+        self.tell("closeBoard", True)
+        GLib.timeout_add(1500, self.close_board)  # in case the page does not answer
+        return True
+
+    def close_board(self):
+        """Closes Daybook. During focus it only hides, because quitting would end the session and unblock the sites."""
+        if not self.win.get_visible():
+            return False
+        if self.focus.phase in ("starting", "focus", "break", "lock"):
+            self.set_front(False)
+            self.win.hide()
+            self.notify("Daybook is hidden", "Your timer is still running. Open Daybook to see it.")
+        else:
+            self.save_geometry()
+            self.quit()
+        return False
 
     def set_front(self, value):
         self.front = value
+        if value and not self.win.get_visible():
+            self.on_screens()  # they may have changed while it was hidden
         self.win.set_keep_below(not value)
         self.win.set_keep_above(value)
         if value:
@@ -791,6 +817,8 @@ class Daybook(Gtk.Application):
             write(m["key"], m["value"])
         elif kind == "front":
             self.set_front(bool(m["value"]))
+        elif kind == "close":
+            self.close_board()
         elif kind == "export":
             self.export(os.path.basename(m["name"]), m["text"])
         elif kind == "folder":
