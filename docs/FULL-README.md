@@ -198,6 +198,8 @@ The Insights page shows what you avoid most, how you felt, where your hours go, 
 | `src/focus_hosts.py` | The only part that runs as root, and only during deep focus. It adds the blocked sites to `/etc/hosts` and takes them out again |
 | `build.py` | Packs the source and fonts into `daybook-install.sh` |
 
+**With a second screen:** if you join displays, the board fills the laptop's own screen and leaves the other one free. If you mirror, it fills the shared picture. It follows along when you plug in, unplug or rearrange screens, and a small board goes back to being small once you are down to one screen.
+
 The board checks the clock once a minute, or once a second while a timer runs, to save battery. That is what changes the colours, starts the new day at 7 am, sends reminders and shows the sleep screen. There is no server. The news is the only thing Daybook fetches by itself, and only when you open it. Your entries only leave your computer if you connect a Google Doc.
 
 Your entries are saved as plain JSON files in `~/.local/share/daybook/data`. Copy that folder to back them up.

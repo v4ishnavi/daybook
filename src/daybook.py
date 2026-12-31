@@ -506,12 +506,38 @@ class Focus:
         return False
 
 
+def gnome_displays():
+    """GNOME's own list of screens in use, as (x, y, how many screens show it, is the laptop's own one of them)."""
+    try:
+        _serial, monitors, logical, _props = Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
+            "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig",
+            "GetCurrentState", None, None, Gio.DBusCallFlags.NO_AUTO_START, 1000, None).unpack()
+    except GLib.Error:  # not GNOME
+        return []
+    own = {tuple(spec) for spec, _modes, props in monitors if props.get("is-builtin")}
+    return sorted((m[0], m[1], len(m[5]), any(tuple(spec) in own for spec in m[5])) for m in logical)
+
+
+def find_screens(display):
+    """Returns the laptop's own screen (None if there is none, or the lid is shut) and whether another is in use too.
+    Join Displays: two areas, one of them the laptop's. Mirror: one area, shown on both."""
+    areas = sorted((display.get_monitor(i) for i in range(display.get_n_monitors())),
+                   key=lambda m: (m.get_geometry().x, m.get_geometry().y))
+    gnome = gnome_displays()
+    if len(gnome) == len(areas):  # matched by order, because scaling can make the two sets of positions differ
+        own = next((m for m, g in zip(areas, gnome) if g[3]), None)
+        return own, own is not None and sum(g[2] for g in gnome) > 1
+    own = next((m for m in areas if (m.get_model() or "").startswith(("eDP", "LVDS", "DSI"))), None)
+    return own, own is not None and len(areas) > 1
+
+
 class Daybook(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         self.win = None
         self.front = False
         self.geo_timer = 0
+        self.screen_timer = 0
         self.reading = threading.Lock()
         self.focus = Focus(self)
 
@@ -571,16 +597,18 @@ class Daybook(Gtk.Application):
         win.add(view)
 
         display = Gdk.Display.get_default()
-        area = (display.get_primary_monitor() or display.get_monitor(0)).get_workarea()
+        own, self.docked = find_screens(display)
+        area = (own or display.get_primary_monitor() or display.get_monitor(0)).get_workarea()
         geo = self.geo = read("window") or {}
-        self.full = geo.get("full", True)
+        self.choice = geo.get("full", True)  # what you picked; with a second screen the board fills the laptop's anyway
+        self.full = self.choice or self.docked
         w = min(geo.get("w", 1040), area.width - 24)
         h = min(geo.get("h", 700), area.height - 24)
         x, y = geo.get("x"), geo.get("y")
         on_screen = x is not None and any(
             m.x - w + 80 < x < m.x + m.width - 80 and m.y <= y < m.y + m.height - 40
             for m in (display.get_monitor(i).get_geometry() for i in range(display.get_n_monitors())))
-        if not on_screen:
+        if self.full or not on_screen:
             x, y = area.x + area.width - w - 24, area.y + (area.height - h) // 2
         win.set_size_request(min(900, w), min(600, h))
         win.set_default_size(w, h)
@@ -592,6 +620,34 @@ class Daybook(Gtk.Application):
         if self.full:
             win.maximize()  # fills the desktop but leaves the top bar and dock visible
         win.show_all()
+        win.get_screen().connect("monitors-changed", self.on_screens)
+
+    def on_screens(self, *_):
+        """A screen was plugged in, unplugged, joined or mirrored. Waits for GNOME to finish moving windows itself."""
+        if self.screen_timer:
+            GLib.source_remove(self.screen_timer)
+        self.screen_timer = GLib.timeout_add(1500, self.settle)
+
+    def settle(self):
+        self.screen_timer = 0
+        own, docked = find_screens(Gdk.Display.get_default())
+        if docked != self.docked:
+            self.docked = docked
+            full = docked or self.choice
+            if full != self.full:
+                self.fill(full)
+        if self.full and own:
+            self.go_to(own)
+        return False
+
+    def go_to(self, monitor):
+        """Moves the full-size board to this screen. A maximized window can't be moved, so it shrinks for a moment."""
+        area, (x, y), (w, h) = monitor.get_geometry(), self.win.get_position(), self.win.get_size()
+        if area.x <= x + w // 2 < area.x + area.width and area.y <= y + h // 2 < area.y + area.height:
+            return
+        self.win.unmaximize()
+        self.win.move(area.x + 40, area.y + 40)
+        GLib.timeout_add(300, lambda: self.full and self.win.maximize() and False)
 
     def tell(self, name, value):
         self.view.run_javascript("window.%s&&%s(%s)" % (name, name, json.dumps(value)), None, None)
@@ -668,6 +724,10 @@ class Daybook(Gtk.Application):
             GLib.idle_add(self.view.set_zoom_level, zoom)
 
     def set_full(self, value):
+        self.choice = value
+        self.fill(value)
+
+    def fill(self, value):
         self.full = value
         if value:
             self.win.maximize()
@@ -703,7 +763,7 @@ class Daybook(Gtk.Application):
         if not self.full and not self.win.is_maximized():
             (x, y), (w, h) = self.win.get_position(), self.win.get_size()
             self.geo.update(x=x, y=y, w=w, h=h)
-        self.geo["full"] = self.full
+        self.geo["full"] = self.choice
         write("window", self.geo)
         return False
 
