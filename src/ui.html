@@ -320,6 +320,7 @@ body[data-phase=sleep] #nag{display:block}
       <h2>Before you start</h2>
       <button class="tick" role="checkbox" id="phone"><span class="box"></span>Is your phone away?</button>
       <button class="tick" role="checkbox" id="book"><span class="box"></span>Is there a notebook near you?</button>
+      <button class="tick" role="checkbox" id="water"><span class="box"></span>Is there water near you?</button>
       <label for="working">What are you working on?</label>
       <input id="working" autocomplete="off" placeholder="Type it here">
     </section>
@@ -367,7 +368,9 @@ body[data-phase=sleep] #nag{display:block}
 /* ---------- things you may want to change ---------- */
 const DAY_START=7, SLEEP_FROM=1;            // the day runs 7am to 1am, then it is bedtime until 7am
 const HOURS_NEEDED=3;                       // hours logged (plus one "I avoided" line) for the sheet to count
-const EX_MIN=15, EX_FROM=17.5, EX_TO=18;    // 15 minutes, between 5:30pm and 6pm
+const EX_FROM=17.5, EX_TO=18;               // the reminder to walk comes between 5:30pm and 6pm
+const EX_GOAL='Walk 8k steps';              // the exercise goal
+const STEPS_FROM='2027-01-01';              // days before this keep the old goal, 15 minutes of exercise, and no water question
 const LOOK_EVERY=3;                         // hours between "look at your board" reminders, counted from 7am
 const MUSIC="https://youtu.be/NNf9d4RfLkE?si=18b9EeOaBebI6frq";   // what the study music button opens
 const FREE_AFTER=2;                         // focus sessions to finish before you can stop without giving a reason
@@ -421,7 +424,9 @@ function save(k){clearTimeout(timers[k]);timers[k]=setTimeout(()=>write(k,DB[k])
 function flush(){for(const k of Object.keys(timers))write(k,DB[k])}
 addEventListener('pagehide',flush);addEventListener('blur',flush);
 const S=DB.settings;
-if(!S.goals)S.goals=[{id:'exercise',text:'15 minutes of exercise',time:'5:30 to 6 pm'},{id:'think',text:'Spend some time thinking'}];
+if(!S.goals)S.goals=[{id:'exercise',text:EX_GOAL},{id:'think',text:'Spend some time thinking'}];
+for(const g of S.goals)if(g.id==='exercise'){g.text=EX_GOAL;delete g.time}   // boards saved with the old goal
+const steps=k=>k>=STEPS_FROM, exGoal=k=>steps(k)?EX_GOAL:'15 minutes of exercise';
 
 /* ---------- time ---------- */
 const q=new URLSearchParams(location.search).get('now');           // ?now=2026-12-21T01:30 to preview a time
@@ -471,8 +476,8 @@ function drawCal(){
   $('open').replaceChildren(didSheet(peekDay(T))?"Open receipt":"Fill in receipt",el('span',{},run?run+'-day streak':''));
 }
 const setTick=(b,v)=>b.setAttribute('aria-checked',!!v);
-function drawCheck(){const d=peekDay(T);setTick($('phone'),d.phone);setTick($('book'),d.book);$('working').value=d.working||''}
-for(const f of['phone','book'])$(f).onclick=()=>{edit(T,d=>d[f]=!d[f]);drawCheck()};
+function drawCheck(){const d=peekDay(T);setTick($('phone'),d.phone);setTick($('book'),d.book);setTick($('water'),d.water);$('working').value=d.working||''}
+for(const f of['phone','book','water'])$(f).onclick=()=>{edit(T,d=>d[f]=!d[f]);drawCheck()};
 $('working').oninput=e=>edit(T,d=>d.working=e.target.value);
 
 function setGoal(k,id,v){edit(k,d=>{(d.goals||(d.goals={}))[id]=v})}
@@ -480,23 +485,13 @@ function drawGoals(){
   const d=peekDay(T);
   $('glist').replaceChildren(...S.goals.map((g,i)=>{
     const done=!!(d.goals&&d.goals[g.id]);
-    const b=el('button',{class:'tick',role:'checkbox',onclick:()=>{setGoal(T,g.id,!done);if(g.id==='exercise'&&S.timer){S.timer=0;save('settings')}drawGoals();drawCal()}},
+    const b=el('button',{class:'tick',role:'checkbox',onclick:()=>{setGoal(T,g.id,!done);drawGoals();drawCal()}},
       el('span',{class:'box'}),el('span',{},(i+1)+'. '+g.text,...(g.time?[el('small',{},g.time)]:[])));
     setTick(b,done);
     const li=el('li',{},b);
-    if(g.id==='exercise'){if(!done)li.append(el('button',{class:'pill',id:'timer',onclick:toggleTimer}))}
-    else li.append(el('button',{class:'x','aria-label':'Remove goal: '+g.text,title:'Remove',onclick:()=>{S.goals.splice(i,1);save('settings');drawGoals()}},'×'));
-    return li}));
-  drawTimer()}
+    if(g.id!=='exercise')li.append(el('button',{class:'x','aria-label':'Remove goal: '+g.text,title:'Remove',onclick:()=>{S.goals.splice(i,1);save('settings');drawGoals()}},'×'));
+    return li}))}
 $('gadd').onkeydown=e=>{const v=e.target.value.trim();if(e.key==='Enter'&&v){S.goals.push({id:'g'+Date.now(),text:v});e.target.value='';save('settings');drawGoals();$('glist').scrollTop=1e5}};
-function toggleTimer(){S.timer=S.timer?0:+now();S.timerDay=T;save('settings');drawTimer();loop()}
-function drawTimer(){
-  if(S.timer&&S.timerDay!==T){S.timer=0;save('settings')}
-  if(S.timer&&now()-S.timer>=EX_MIN*6e4){S.timer=0;save('settings');setGoal(T,'exercise',true);
-    post({type:'notify',title:'15 minutes done',body:'Today is marked on your calendar.'});drawGoals();drawCal();return}
-  const b=$('timer');if(!b)return;b.classList.toggle('on',!!S.timer);
-  if(S.timer){const s=Math.ceil((EX_MIN*6e4-(now()-S.timer))/1000);b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');b.title='Stop the timer'}
-  else{b.textContent='Start '+EX_MIN+' min';b.title=''}}
 
 function carryOver(){   // once a day: unfinished to-dos from the last day that had a list move into today
   if(peekDay(T).carried)return;
@@ -551,13 +546,13 @@ function openSheet(k){
   avs.forEach((a,i)=>avBox.append(avRow(a,i)));
   const st=el('ul');
   function status(){const x=peekDay(k);const li=(ok,t)=>{const b=el('span',{class:'box',role:'img','aria-label':ok?'Done':'Not yet'});b.setAttribute('aria-checked',ok);return el('li',{},b,t)};
-    st.replaceChildren(li(hoursOf(x)>=HOURS_NEEDED,'At least '+HOURS_NEEDED+' hours on the receipt'),li(avoided(x),'One thing you avoided, and why'),li(didEx(x),'15 minutes of exercise'))}
+    st.replaceChildren(li(hoursOf(x)>=HOURS_NEEDED,'At least '+HOURS_NEEDED+' hours on the receipt'),li(avoided(x),'One thing you avoided, and why'),li(didEx(x),exGoal(k)))}
   const side=$('side');side.replaceChildren(
     el('div',{class:'top'},el('h2',{},'What did I avoid?'),el('button',{class:'pill',onclick:closeSheet},'Close')),
     el('div',{style:'margin-top:-14px'},avBox,el('button',{class:'link',onclick:()=>{const a={what:'',felt:''};avs.push(a);const r=avRow(a,avs.length-1);avBox.append(r);r.querySelector('input').focus()}},'Add another')),
     el('div',{id:'status'},el('h2',{},'To fill in this day on the calendar'),st));
   const rec=el('dl',{id:'rec'});const add=(t,v)=>rec.append(el('dt',{},t),el('dd',{},v));
-  add('Check-in','Phone '+(d.phone?'away':'not away')+', notebook '+(d.book?'nearby':'not nearby'));
+  add('Check-in','Phone '+(d.phone?'away':'not away')+', notebook '+(d.book?'nearby':'not nearby')+(steps(k)?', water '+(d.water?'nearby':'not nearby'):''));
   const fo=d.focus||{};if(fo.done||fo.mins||fo.quits||fo.locks)add('Deep focus',[(fo.done||0)+(fo.done===1?' session':' sessions')+(fo.mins?', '+mins(fo.mins)+' focused':''),...(fo.extended?['Extended '+fo.extended+(fo.extended===1?' time':' times')]:[]),...(fo.locks?['Bedtime lock']:[]),...(fo.quits||[]).map(r=>'Stopped early: '+r)].join('\n'));
   if(d.working)add('Working on',d.working);
   const gs=S.goals.filter(g=>d.goals&&d.goals[g.id]&&g.id!=='exercise').map(g=>g.text);if(gs.length)add('Goals done',gs.join('\n'));
@@ -565,7 +560,7 @@ function openSheet(k){
   if((d.thoughts||'').trim())add('Random thoughts',d.thoughts);
   side.append(el('div',{},el('h2',{},'The rest of the day'),rec));
   // forgot to tick exercise on a past day
-  if(!isNow){const b=el('button',{class:'link',onclick:()=>{setGoal(k,'exercise',!didEx(peekDay(k)));lab();status()}});const lab=()=>b.textContent=didEx(peekDay(k))?"I didn't exercise this day":'I did exercise this day';lab();$('status').append(b)}
+  if(!isNow){const b=el('button',{class:'link',onclick:()=>{setGoal(k,'exercise',!didEx(peekDay(k)));lab();status()}});const lab=()=>b.textContent=steps(k)?(didEx(peekDay(k))?"I didn't walk 8k steps this day":'I did walk 8k steps this day'):didEx(peekDay(k))?"I didn't exercise this day":'I did exercise this day';lab();$('status').append(b)}
   count();$('sheet').classList.add('show');$('board').inert=true;
   const f=$('h'+cur)||$('h'+SLOTS[0]);f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}
 function closeSheet(){const past=openKey&&openKey<T;openKey=null;flush();$('sheet').classList.remove('show');$('board').inert=false;drawCal();if(past)setTimeout(sendDocs,3000)}   // a past day was edited: update the doc
@@ -576,15 +571,15 @@ $('next').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
 
 /* ---------- insights and CSV: all worked out on this computer ---------- */
 const clean=t=>(t||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]+$/,'');
-const hasData=d=>didEx(d)||hoursOf(d)>0||d.phone||d.book||!!d.focus||!!(d.working||'').trim()||!!(d.thoughts||'').trim()||(d.todo||[]).some(t=>t.text.trim())||(d.avoided||[]).some(a=>a.what.trim()||a.felt.trim())||Object.values(d.goals||{}).some(Boolean);
+const hasData=d=>didEx(d)||hoursOf(d)>0||d.phone||d.book||d.water||!!d.focus||!!(d.working||'').trim()||!!(d.thoughts||'').trim()||(d.todo||[]).some(t=>t.text.trim())||(d.avoided||[]).some(a=>a.what.trim()||a.felt.trim())||Object.values(d.goals||{}).some(Boolean);
 function span(last){const f=Object.keys(DB.days).filter(k=>k<=T&&hasData(DB.days[k])).sort()[0],out=[];if(!f)return out;
   for(const c=fromKey(f);key(c)<=last;c.setDate(c.getDate()+1))out.push(key(c));return out}
 function toCSV(){
   const cell=v=>{v=String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},yn=v=>v?1:0;
   const goals=S.goals.filter(g=>g.id!=='exercise');
-  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','notebook_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts','focus_sessions','focus_minutes','focus_extended','bedtime_locks','stopped_focus_because',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
+  const rows=[['date','weekday','exercised','sheet_filled','both_done','hours_logged','phone_away','notebook_nearby','water_nearby','working_on','todos_done','todos_total','avoided','felt','random_thoughts','focus_sessions','focus_minutes','focus_extended','bedtime_locks','stopped_focus_because',...goals.map(g=>'goal: '+g.text),...SLOTS.map(hourName)]];
   for(const k of span(T)){const d=peekDay(k),td=(d.todo||[]).filter(t=>t.text.trim()),av=(d.avoided||[]).filter(a=>a.what.trim()||a.felt.trim());
-    rows.push([k,fromKey(k).toLocaleDateString('en-GB',{weekday:'long'}),yn(didEx(d)),yn(didSheet(d)),yn(didEx(d)&&didSheet(d)),hoursOf(d),yn(d.phone),yn(d.book),d.working||'',td.filter(t=>t.done).length,td.length,
+    rows.push([k,fromKey(k).toLocaleDateString('en-GB',{weekday:'long'}),yn(didEx(d)),yn(didSheet(d)),yn(didEx(d)&&didSheet(d)),hoursOf(d),yn(d.phone),yn(d.book),steps(k)?yn(d.water):'',d.working||'',td.filter(t=>t.done).length,td.length,
       av.map(a=>a.what.trim()).join('; '),av.map(a=>a.felt.trim()).join('; '),d.thoughts||'',(d.focus||{}).done||0,(d.focus||{}).mins||0,(d.focus||{}).extended||0,(d.focus||{}).locks||0,((d.focus||{}).quits||[]).join('; '),...goals.map(g=>yn(d.goals&&d.goals[g.id])),...SLOTS.map(h=>(d.hours||{})[h]||'')])}
   return rows.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n'}
 function exportCSV(){const name='daybook-'+T+'.csv',csv='\ufeff'+toCSV();
@@ -872,11 +867,10 @@ function tick(){
     if(p!=='sleep'&&turn>0&&awake-turn*LOOK_EVERY<.5&&S.looked!==T+'/'+turn){S.looked=T+'/'+turn;save('settings');   // skipped if the laptop was asleep or the board is already up
       const x=peekDay(T),n=hoursOf(x);
       if(!front)post({type:'notify',title:'Look at your board',body:(n?n+(n===1?' hour':' hours')+' on your receipt so far.':'Nothing on your receipt yet.')+(didEx(x)?'':' Exercise is still to do.')})}
-    if(h>=EX_FROM&&h<EX_TO&&S.nudged!==T&&!didEx(peekDay(T))){S.nudged=T;save('settings');post({type:'notify',title:'15 minutes of exercise',body:'It is 5:30. Start the timer on your calendar.'})}
-  }
-  drawTimer()}
-/* once a second only while the exercise timer runs; otherwise once a minute, to save battery */
-let loopT=0;function loop(){tick();clearTimeout(loopT);loopT=setTimeout(loop,S.timer||(peekUntil&&+now()<peekUntil+60000)?1000:60050-(+now())%60000)}
+    if(h>=EX_FROM&&h<EX_TO&&S.nudged!==T&&!didEx(peekDay(T))){S.nudged=T;save('settings');post({type:'notify',title:EX_GOAL,body:'It is 5:30. Time to get your steps in.'})}
+  }}
+/* once a second only while the sleep screen is hidden for a moment; otherwise once a minute, to save battery */
+let loopT=0;function loop(){tick();clearTimeout(loopT);loopT=setTimeout(loop,(peekUntil&&+now()<peekUntil+60000)?1000:60050-(+now())%60000)}
 drawQuote();drawVision();drawAll();loop();setTimeout(sendDocs,15000);
 </script>
 </body>

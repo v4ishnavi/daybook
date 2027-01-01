@@ -37,7 +37,7 @@ That's it. It may ask for your password once, to install the parts of Ubuntu it 
 
 ## How to use it
 
-**When you sit down:** answer the check-in. Is your phone away? Is there a notebook near you? What are you working on? Then put today's tasks on the yellow note.
+**When you sit down:** answer the check-in. Is your phone away? Is there a notebook near you? Is there water near you? What are you working on? Then put today's tasks on the yellow note.
 
 | On the to-do note | Do this |
 | --- | --- |
@@ -51,7 +51,7 @@ At 7 am, anything you didn't finish moves to the new day's list by itself. Finis
 
 ![The daily receipt](receipt.png)
 
-**At 5:30 pm:** do 15 minutes of exercise. The timer ticks the goal off when it finishes.
+**At 5:30 pm:** a reminder to walk your 8k steps, if you haven't ticked them off yet.
 
 **Before bed:** write down one thing you avoided and how you felt.
 
@@ -176,7 +176,7 @@ Days from before you connected are not sent. To stop, click **Google Doc**, then
 
 ### How a day gets coloured in
 
-- The **left half** fills when you exercise.
+- The **left half** fills when you walk your 8k steps.
 - The **right half** fills when your sheet is done: at least 3 hours logged and one complete "I avoided" line.
 - Do both and the circle is full. Full days in a row make a streak.
 
